@@ -1,0 +1,11 @@
+{
+	"mcpServers": {
+		"freecad": {
+			"url": "http://127.0.0.1:39280/mcp",
+			"type": "http",
+			"headers": {
+				"MCP-Protocol-Version": "2025-11-25"
+			}
+		}
+	}
+}

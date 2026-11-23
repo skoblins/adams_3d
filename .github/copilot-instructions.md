@@ -11,3 +11,7 @@
 - `chanter-D-medieval/` is fully parametric: every Part primitive/boolean is driven by expressions on the VarSet, built by `chanter_build.py` and exported by `chanter_export.py` (wrapper `chanter.sh`).
 - STL export: `MeshPart.meshFromShape(LinearDeflection=0.025, AngularDeflection=2°, Relative=False)`, binary STL.
 - OCC lofts through analytic `Part::Ellipse` sections fail at large twists; use circles stretched by a non-uniform `Part::Scale` (B-spline sections) instead.
+
+## Bag socket insertion envelope
+
+- BagPipeSocket sleeves and all flanges/parts that pass through the bag's front opening must target an outside diameter of at most 58 mm; 60 mm is the absolute maximum. Check the largest actual insertion diameter, not only the sleeve barrel. Preserve this limit when resizing bores or creating variants.

@@ -13,10 +13,11 @@ acoustic model; see below.
 
 ## Air paths and tuning
 
-The one-piece head is a regular hexagonal prism, 13 mm thick, 61.6 mm across flats
-(about 70.7 x 65.0 mm at the outside corners). Its round spigot is 28.1 mm in diameter
+The one-piece head is a circular cylinder, 13 mm thick and 69.6 mm in diameter.
+The outside wall is nominally 2 mm thick. Its round spigot is 28.1 mm in diameter
 and 40 mm long. That leaves 10 mm of the socket's 50 mm sleeve unused while keeping
 the same 28.4 mm bore; the diametral clearance is 0.3 mm.
+The sealed head shell is retained; the tuning spirals are exposed.
 
 The D channel follows a 1.4-turn expanding spiral inside the head, from a 9.4 mm to
 24 mm centreline radius at z = 5.2 mm. A tangent-matched cubic turn continues the
@@ -36,8 +37,9 @@ window toward the D spiral (toward the middle of the adjacent hex face) before s
 the D3 pipe.
 
 The D3 and G3 pipes are exposed planar spirals, not enclosed in a can. The D3 coil makes one full
-turn and G3 makes 1.516 turns. Only the inlet riser and elbow leave the coil plane; D3's raised
-inlet keeps its coil clear of the second voice. The starting centreline radius is 5.81 mm and the
+turn and G3 makes 1.457 turns. Only the inlet riser and elbow leave the coil plane; the raised G3
+inlet places its spiral above D3, so either tuning pipe can be removed from above without first
+removing D3. The starting centreline radius is 5.81 mm and the
 subsequent radial pitch is 11.6 mm, with a small smooth local relief at the first return to clear
 the inlet elbow. The minimum CAD separation of non-neighboring runs is 1.12 mm between their
 10 mm outside diameters; the minimum bend centreline radius is 5.55 mm.
@@ -48,33 +50,36 @@ tapers from its unchanged 6 mm plug bore to 8 mm. A3 remains straight, with a 6 
 
 | Pipe | Spiral centreline | Coil enclosing diameter | Complete pipe print footprint | Fixed path above head | Covered-hole model |
 |---|---:|---:|---:|---:|---:|
-| D3 | 76.95 mm | 48.12 mm | 37.44 × 41.76 mm | 108.67 mm | 137.72 Hz, 111 cents flat of D3 |
+| D3 | 76.95 mm | 48.12 mm | 37.44 × 41.76 mm | 93.68 mm | 140.80 Hz, 73 cents flat of D3 |
 | A3 | straight | — | 10.80 × 10.80 mm | 11.96 mm | 220.00 Hz |
-| G3 | 148.72 mm | 60.09 mm | 50.59 × 54.84 mm | 168.44 mm | 196.00 Hz |
+| G3 | 139.53 mm | 58.72 mm | 50.59 × 48.65 mm | 166.45 mm | 196.00 Hz |
 
 The enclosing diameters are conservative circles around the spiral centreline plus tube radius;
 the smaller rectangular footprints reflect the incomplete outer turn. Paths include the riser,
 inlet transition, bend, winding and short tip, measured from the head's top face, but not the
 8 mm insertion plug. The modeled D3 discrepancy is substantial: tightening the coil cannot
-remove it, and adding turns would make the model pitch lower.
+remove it, and adding turns would make the model pitch lower. The current model is about 73 cents
+flat of D3.
 
 Each pipe has **one 3 mm diameter side hole**, centered 5 mm back along the pipe from its
 open distal tip. The hole opens into the bore through one wall only; the connector plug and its
 seal are unchanged. Cover the hole with wax and uncover it gradually for physical tuning, keeping
 wax out of the bore and the distal tip open. The estimates above assume the hole is completely
 sealed and use the actual fixed paths and G3 taper, with no sleeve. The effect and useful range
-of an uncovered hole are **not modeled**; do not assume it can correct D3's 111-cent error.
+of an uncovered hole are **not modeled**; do not assume it can correct D3's modeled pitch error.
 Check fit, leakage, reed starting and pitch on the printed instrument.
 
 ## Twin reed
 
 The printed twin reed has separate chambers, tables, windows, tongues and snap-on ligatures for the two voices.
-The D tongue is 9 x 40 mm; the G/A tongue is 6.5 x 33 mm. Nominal tongue thicknesses are 0.9 mm (D) and
-0.7 mm (G/A), with nominal free lengths of 28 mm and 22 mm. Its two nipples enter the open end of the spigot:
+The D tongue is 9 x 38 mm; the G/A tongue is 6.5 x 33 mm. Both nominal tongue thicknesses are 0.6 mm, with
+nominal free lengths of 28 mm and 22 mm. Both lay tips have a 1.2 mm gap, using the normalized stroik
+quadratic-Bezier table profile scaled to each voice's lay span. The other reed, plug, socket and pipe
+geometry is unchanged. Its two nipples enter the open end of the spigot:
 the D entry is 10 mm in diameter and the G/A entry is 8 mm. Their bores taper into the 8 mm and 6 mm airways.
 
-At those nominal settings, the model estimates closing pressures of 30.6 cmH2O (D) and 31.6 cmH2O (G/A).
-The reed and ligature geometry is set to these existing nominal values; raising the air-column pitches does
+At those nominal settings, the model estimates closing pressures of 10.9 cmH2O (D) and 26.5 cmH2O (G/A).
+These are geometry-based estimates, not measured starting pressures; raising the air-column pitches does
 not establish that the reeds will start or play reliably. Physical reed, pressure and pitch tests are needed.
 
 The frequency estimates apply a -358.3704 cent offset transferred from the single [Burdon](../burdon_D/Burdon.FCStd).
@@ -88,13 +93,13 @@ Angular deflection is 4° for the body and 2° for the other parts.
 | Part | Orientation / notes |
 |---|---|
 | `musette-body` | Hexagonal head lying flat, top face down, spigot upright; 53 mm overall height |
-| `tuning-pipe-D3` | Spiral flat; plug pointing up; 34.55 mm print height |
+| `tuning-pipe-D3` | Spiral flat; plug pointing up; 19.56 mm print height |
 | `tuning-pipe-A3` | Distal tip down, plug pointing up; 19.96 mm print height |
-| `tuning-pipe-G3` | Spiral flat; plug pointing up; 22.55 mm print height |
+| `tuning-pipe-G3` | Spiral flat; plug pointing up; 29.75 mm print height |
 | `twin-reed` | Closed end down, nipples up |
 | `ligature-D`, `ligature-GA` | Flat; pad toward the tongue |
-| `tongue-D-0.8/0.9/1.0` | Flat; 0.9 mm is nominal |
-| `tongue-GA-0.6/0.7/0.8` | Flat; 0.7 mm is nominal |
+| `tongue-D-0.6/0.8/0.9/1.0` | Flat; 0.6 mm is nominal |
+| `tongue-GA-0.6/0.7/0.8` | Flat; 0.6 mm is nominal |
 
 Print the body and tubes with airtight walls and joints. The D3/G3 spiral walls are 1 mm; the straight
 A3 pipe wall is 1.2 mm. The plate sets a 3 mm brim and build-plate-only supports for the fixed pipes;
@@ -102,8 +107,8 @@ use removable exterior support as needed and preview the horizontal bores to kee
 Check the internal crowns and tuning holes for sag or blockage after printing. Print the tongues at 0.1 mm layers with aligned rectilinear infill running
 along their length. PETG and a 0.4 mm nozzle are the starting material and nozzle settings.
 
-The body and pipes are one-piece parts and fit the Prusa MK4's 250 x 210 mm bed without joints. The head's
-maximum print footprint is about 70.7 x 65.0 mm; its broad face is on the bed with the socket spigot upright.
+The body and pipes are one-piece parts and fit the Prusa MK4's 250 x 210 mm bed without joints. The circular
+head footprint is 69.6 x 69.6 mm; its broad face is on the bed with the socket spigot upright.
 
 The former `Body.Face40` (G/A, 14.137 mm²) and `Body.Face48` (D, 25.133 mm²) were planar half-caps
 exposed by joining oblique cylinders to vertical risers. The swept feeds remove those caps and the
@@ -118,10 +123,11 @@ former feed joins (print Z ≈ 13 mm for G/A and 33 mm for D) also show both pas
 stations the section areas remain about 26.57–27.05 mm² and 50.54–51.31 mm², respectively. The
 standalone body STL sliced successfully in PrusaSlicer 2.9.6.
 
-All 13 meshes in `rackett.3mf` are closed and manifold. Only the body mesh was replaced; object
-positions and print overrides were kept. The full project still reports the same D3/G3 toolpath conflict
-as the original plate in PrusaSlicer 2.9.6. Preview the plate, resolve that warning and check the
-internal support paths before printing. The CAD assemblies have no corresponding solid interference.
+All 14 meshes in `rackett.3mf` are closed and manifold. The reed/tongue meshes are updated and
+the D-0.6 tongue is added; the other parts and print overrides are retained. The full project still
+reports the same D3/G3 toolpath conflict as the original plate in PrusaSlicer 2.9.6. Preview the
+plate, resolve that warning and check the internal support paths before printing. The CAD assemblies
+have no corresponding solid interference.
 
 ## Assembly
 

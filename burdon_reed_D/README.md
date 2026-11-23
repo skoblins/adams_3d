@@ -12,12 +12,12 @@ tuning plug ─ Ø15 thread bore ─ Ø10 chamber (window + tongue) ─ Ø8 tail
 
 A PETG tongue is soft enough to add a sizeable equivalent volume to the closed end. That volume scales with the free tongue length to the 5th power, so the reed has two pitch controls:
 
-| Control | Part | Estimated range (0.7 mm tongue, cents re D2) |
+| Control | Part | Estimated range (0.6 mm tongue, cents re D2) |
 |---|---|---|
-| Coarse: free tongue length 22–34 mm | ligature (bridle) | about +83 … −404 (plug at mid-travel) |
-| Fine: plug travel 0–12 mm out from fully in, 2 mm per turn | tuning plug | about +35 … −34 (≈ 11–12 cents per turn) |
+| Coarse: free tongue length 20–32 mm | ligature (bridle) | about +84 … −471 (plug at mid-travel) |
+| Fine: plug travel 0–12 mm out from fully in, 2 mm per turn | tuning plug | about −55 … −116 (≈ 10 cents per turn at 26 mm free length) |
 
-The Burdon channel length (768.4 mm) targets D2 at plug mid-travel with a 26 mm free tongue length (ligature front edge 14 mm from the tongue's square end). With the plug fully in and the same ligature position the model estimates about 35 cents sharp of D2, leaving room to tune downward.
+The Burdon channel length (768.4 mm) was calibrated for D2 at plug mid-travel with a 0.7 mm tongue and 26 mm free length (ligature front edge 14 mm from the tongue's square end). With the new 0.6 mm tongue at that same setting, the model estimates about 86 cents flat; the plug range is about 55–116 cents flat.
 
 The acoustic model uses a local empirical pitch offset of −358.37 cents (`model_offset_cents`), calibrated from a physical C2 reading with a 0.7 mm tongue, plug fully in, ligature front edge at 14 mm, and a Burdon printed with 5% gyroid infill. All pitch estimates here include that offset. A single measurement does not establish the model's accuracy at other channel lengths or ligature settings, and the predicted ranges are approximate. Infill, airtightness, material stiffness and playing conditions can affect performance; infill alone is not an established explanation for detuning.
 
@@ -27,14 +27,14 @@ The model assumes c = 347 m/s, i.e. warm, humid bag air. Every ±1 °C shifts th
 
 | Part | Notes |
 |---|---|
-| `reed-body` | Prints plug end down. Contains the Ø8 tail for the Burdon reed seat, the Ø10 chamber, the table with its lay curve, the 4 × 18 mm window, and the internal M16×2 thread for the tuning plug. The thread has the same clearance as the BagPipeSocket thread at `thread_clearance = 0.2`: 0.2 mm normal gap per flank, 0.1 mm at crest and root. |
+| `reed-body` | Prints plug end down. Contains the Ø8 tail for the Burdon reed seat, the Ø10 chamber, the table with the stroik quadratic-Bezier lay profile scaled to a 1.2 mm tip gap, the 4 × 18 mm window, and the internal M16×2 thread for the tuning plug. The thread has the same clearance as the BagPipeSocket thread at `thread_clearance = 0.2`: 0.2 mm normal gap per flank, 0.1 mm at crest and root. |
 | `tuning-plug` | Prints head down. Closes the chamber; screw it in to raise the pitch. |
 | `ligature` | Prints flat. Snap-on C-clip that clamps the tongue root and acts as the bridle. |
-| `tongue-0.7`, `tongue-0.8`, `tongue-0.9` | Print flat. Pick by bag pressure: thicker = stiffer and higher closing pressure. The default is 0.7 mm (≈ 23 cmH₂O at the nominal setting). At the nominal setting the model estimates 0.8 mm about 48 cents and 0.9 mm about 77 cents sharper. |
+| `tongue-0.6`, `tongue-0.7`, `tongue-0.8`, `tongue-0.9` | Print flat; each is 8 × 38 mm. Pick by bag pressure: thicker = stiffer and higher closing pressure. The default is 0.6 mm (≈ 14.6 cmH₂O at 26 mm free length). |
 
 Print in PETG with a 0.4 mm nozzle and 0.1 mm layers for the tongues. For the tongues, set the top/bottom infill to aligned rectilinear running along the tongue's length, so that every line bends along its length.
 
-For the Burdon pitch test, keep the same 5% gyroid profile and reed setup used for calibration. Ensure the channel walls and joints are airtight. Only the Burdon needs printing for this channel length; the reed, plug and ligature geometry is unchanged.
+For the Burdon pitch test, keep the same 5% gyroid profile and reed setup used for calibration. Ensure the channel walls and joints are airtight. Only the Burdon needs printing for this channel length; the reed body, plug and ligature remain otherwise unchanged.
 
 ## Assembly
 
@@ -52,7 +52,7 @@ For the Burdon pitch test, keep the same 5% gyroid profile and reed setup used f
 
 ## Source
 
-[burdon_reed_D.FCStd](burdon_reed_D.FCStd) contains the assembled reed at the nominal D2 setting (0.7 mm tongue, plug mid-travel, ligature 14 mm), the print layout meshes, a `VarSet` with all parameters, and the generator script (`generator (reed_gen.py)`). The script also holds the acoustic model:
+[burdon_reed_D.FCStd](burdon_reed_D.FCStd) contains the assembled reed with the 0.6 mm × 38 mm tongue (plug mid-travel, ligature 14 mm), the print layout meshes, a `VarSet` with all parameters, and the generator script (`generator (reed_gen.py)`). The script also holds the acoustic model:
 
 - `playing_freq(x, L, t, P)` gives the passive model frequency for a plug position `x`, free tongue length `L` and tongue thickness `t`; `real_cents` applies the empirical offset.
 - `solve_burdon_len(P)` estimates the Burdon channel length targeting D2 with the calibration offset at plug mid-travel and the nominal free length. Rounded to 0.1 mm, that value is the Burdon's `channel_len`.

@@ -54,23 +54,30 @@ def make_parameters(doc):
         ("body_af", "Length", 24.0, "Body", "Hexagonal body across flats."),
         ("rail_af", "Length", 2.4, "Alignment", "Male hexagonal rail across flats."),
         ("rail_clearance", "Length", 0.2, "Alignment", "TOTAL across-flats clearance, not per face."),
-        ("rail_x", "Length", 9.0, "Alignment", "Rail centres either side of the bore."),
+        ("rail_x", "Length", 10.9, "Alignment", "Rail centres either side of the bore; moved outward to clear the TPU-lined entries."),
         ("rail_y", "Length", 0.6, "Alignment", "Rail centre above the longitudinal seam."),
         ("seam_stagger", "Length", 20.0, "Alignment", "Offset between transverse seams in opposing shells."),
-        ("glue_depth", "Length", 20.0, "Inserts", "Insertion of plug and tuning tube into the lower body."),
-        ("glue_clearance", "Length", 0.2, "Inserts", "Total diametral glue clearance."),
-        ("connector_depth", "Length", 20.0, "Inserts", "Sleeve overlap beyond each staggered end seam."),
+        ("glue_depth", "Length", 20.0, "Inserts", "Insertion of plug and tuning tube into the lower body; seal length."),
+        ("glue_clearance", "Length", 0.2, "Inserts", "Legacy name: original total diametral fit allowance before the TPU seal."),
+        ("connector_depth", "Length", 20.0, "Inserts", "Connector overlap beyond each staggered end seam."),
         ("slide_od", "Length", 12.0, "Tuning", "Round tuning tube outside diameter; bore is shared bore_d."),
-        ("slide_clearance", "Length", 0.3, "Tuning", "Total diametral space for sealing wrap."),
+        ("slide_clearance", "Length", 0.3, "Tuning", "Legacy fit allowance before the TPU seal."),
         ("slide_length", "Length", 70.0, "Tuning", "Tuning tube length beyond the lower body shoulder."),
         ("slide_nominal", "Length", 20.0, "Tuning", "Nominal distance between body shoulders."),
         ("slide_pull", "Length", 20.0, "Tuning", "Current shoulder separation; adjust 0 to slide_max."),
         ("slide_max", "Length", 40.0, "Tuning", "Maximum working pull, preserving 30 mm engagement."),
+        ("seal_radial_growth", "Length", 2.0, "Seals", "Radial increase in each receiving bore for its separate TPU liner."),
+        ("seal_radial_interference", "Length", 0.2, "Seals", "Radial compression of the free liner ID against an inserted part."),
+        ("seal_infill_pct", "Float", 5.0, "Seals", "Recommended TPU infill percentage; set in the slicer."),
+        ("seal_bevel", "Length", 1.0, "Seals", "45-degree internal entry bevel depth and radial expansion."),
         ("max_print_length", "Length", 230.0, "Limits", "Target maximum axial print-part length."),
         ("transport_limit", "Length", 600.0, "Limits", "Maximum length of either glued assembly."),
     ]
+    had_seal_parameters = "seal_radial_growth" in p.PropertiesList
     for args in settings:
         parameter(p, *args)
+    if not had_seal_parameters and abs(length(p.rail_x) - 9.0) < 1e-8:
+        p.rail_x = 10.9
     derived = {
         "bore": "VarSet.bore_d",
         "seat_d": "VarSet.reed_seat_d",
@@ -86,6 +93,7 @@ def make_parameters(doc):
         "engagement": "slide_length - slide_pull",
         "lower_body_length": "shoulder - stock_depth",
         "connector_length": "seam_stagger + 2 * connector_depth",
+        "seal_id": "slide_od - 2 * seal_radial_interference",
     }
     for name, formula in derived.items():
         parameter(p, name, "Length", 0, "Derived", "Derived from shared or straight-drone parameters.")
@@ -105,13 +113,20 @@ def validate_parameters(doc):
     require(s("slide_od") >= s("bore") + 3.2, "Tuning tube needs at least 1.6 mm wall.")
     require(0 < s("slide_clearance") <= 0.6, "Slide clearance must be positive and no more than 0.6 mm.")
     require(0 < s("glue_clearance") <= 0.4, "Glue clearance must be positive and no more than 0.4 mm.")
+    require(s("seal_radial_growth") > 0, "Seal bore growth must be positive.")
+    require(0 < s("seal_radial_interference") < s("slide_od")/2,
+            "Seal interference must leave a positive liner opening.")
+    require(abs(s("seal_bevel")-1.0) < 1e-8,
+            "The internal liner bevel must be 1 mm axial and radial for 45 degrees.")
+    require(s("seal_id") > s("bore") + 1.2, "TPU liner leaves insufficient wall around the acoustic bore.")
+    require(0 < s("seal_infill_pct") <= 100, "Seal infill must be between 0 and 100 percent.")
     require(0 <= s("slide_pull") <= s("slide_max"), "Tuning pull is outside its working range.")
     require(0 <= s("slide_nominal") <= s("slide_max"), "Nominal pull must be within its working range.")
     require(s("slide_length") - s("slide_max") >= 25, "Tuning slide needs at least 25 mm engagement.")
     require(s("slide_nominal") + s("upper_length") > s("slide_length"), "Slide cannot extend beyond the upper pipe.")
     require(s("upper_length") > s("slide_length") + 10, "Upper pipe is too short for its tuning cavity.")
-    require(s("lower_body_length") > 2*s("glue_depth") + 10, "Lower glue-in cavities overlap.")
-    require(s("glue_depth") > 10, "Glue inserts need more than 10 mm engagement.")
+    require(s("lower_body_length") > 2*s("glue_depth") + 10, "Lower stem-entry cavities overlap.")
+    require(s("glue_depth") > 10, "Stem inserts need more than 10 mm engagement.")
     require(s("connector_depth") >= 15, "Seam sleeves need at least 15 mm overlap beyond each seam.")
     require(s("connector_length") < 220, "Upright seam sleeve exceeds the print height.")
     for side in ("Lower", "Upper"):
@@ -131,7 +146,7 @@ def validate_parameters(doc):
     require(0 < s("rail_y") < s("rail_af")/2, "Rails must cross the seam and overlap the lower shell.")
     rail_radius = (s("rail_af")+s("rail_clearance")) / math.sqrt(3)
     inner_x = s("rail_x") - rail_radius
-    cavity_radius = (s("slide_od") + max(s("slide_clearance"), s("glue_clearance")))/2
+    cavity_radius = (s("slide_od") + max(s("slide_clearance"), s("glue_clearance")))/2 + s("seal_radial_growth")
     require(inner_x - cavity_radius >= 1.2, "Rail groove is too close to the round cavity.")
     require(s("body_af")/math.sqrt(3) - s("rail_x") - rail_radius >= 1.2,
             "Rail groove is too close to the outer side wall.")
@@ -142,9 +157,9 @@ def validate_parameters(doc):
     require(s("max_print_length") <= 240, "Print-part length must leave MK4 edge clearance.")
     require(s("max_print_length") > s("seam_stagger") + 30, "Print length is too small.")
     require(max(s("stock_depth")+s("glue_depth"), s("slide_length")+s("glue_depth"))
-            <= s("max_print_length"), "A glue-in insert exceeds the print length limit.")
+            <= s("max_print_length"), "An insert exceeds the print length limit.")
     require(max(s("lower_length"), s("upper_length")) <= s("transport_limit"),
-            "A glued transport assembly exceeds its length limit.")
+            "A transport assembly exceeds its length limit.")
     require(s("transport_limit") <= 600, "Transport limit cannot exceed the requested 600 mm.")
     return p
 
@@ -160,7 +175,7 @@ class Builder:
         self.core = doc.addObject("App::DocumentObjectGroup", "StraightConstruction")
         self.core.Label = "Straight construction (native primitives and booleans)"
         self.parts = doc.addObject("App::DocumentObjectGroup", "StraightParts")
-        self.parts.Label = "Straight drone: glue these parts"
+        self.parts.Label = "Straight drone: sections, inserts and separate TPU seals"
 
     def add(self, kind, name):
         obj = self.doc.addObject(kind, PREFIX + name)
@@ -173,6 +188,41 @@ class Builder:
         expression(obj, "Height", height)
         expression(obj, "Placement.Base.z", start)
         return obj
+
+    def annular(self, name, outer_radius, inner_radius, height, start):
+        outer = self.cylinder(name+"Outer", outer_radius, height, start)
+        inner = self.cylinder(name+"Core", inner_radius, height+" + 2 mm", start+" - 1 mm")
+        return self.cut(name, outer, inner)
+
+    def annular_bevel(self, name, outer_radius, inner_radius, height, start):
+        bevel = "StraightParameters.seal_bevel"
+        outer = self.cylinder(name+"Outer", outer_radius, height, start)
+
+        mid = self.cylinder(name+"Core", inner_radius,
+                            f"({height}) - ({bevel})",
+                            f"({start}) + ({bevel})")
+        bottom = self.add("Part::Cone", name+"BottomBevel")
+        expression(bottom, "Radius1", f"({inner_radius}) + {bevel}")
+        expression(bottom, "Radius2", inner_radius)
+        expression(bottom, "Height", bevel)
+        expression(bottom, "Placement.Base.z", start)
+
+        core = self.boolean(name+"CoreBlank", "Fuse", mid, bottom)
+        core.Refine = True
+        liner = self.cut(name, outer, core)
+        liner.Refine = True
+        return liner
+
+    def seal(self, name, label, outer_radius, inner_radius, height, start, split=False):
+        pieces = 2 if split else 1
+        for i in range(pieces):
+            suffix = str(i+1) if split else ""
+            piece_height = f"({height}) / 2" if split else height
+            piece_start = f"({start}) + ({height}) * {i} / 2" if split else start
+            obj = self.annular_bevel(name+suffix, outer_radius, inner_radius, piece_height, piece_start)
+            piece_label = f"{label}-{i+1}" if split else label
+            self.final(obj, piece_label, piece_start, False, insert=True, seal=True,
+                       seal_length=piece_height)
 
     def hexagon(self, name, af, height, start, x="0 mm", y="0 mm"):
         obj = self.add("Part::Prism", name)
@@ -209,16 +259,22 @@ class Builder:
         box = self.box(name+"Clip", start, height, upper)
         return self.boolean(name, "Common", shape, box)
 
-    def final(self, obj, label, start, upper, insert=False, connector=False):
+    def final(self, obj, label, start, upper, insert=False, connector=False,
+              seal=False, seal_length=None):
         self.parts.addObject(obj)
         obj.Label = label
         for name, kind in (("PrintStart", "Length"), ("UpperShell", "Bool"),
-                           ("Insert", "Bool"), ("Connector", "Bool")):
+                           ("Insert", "Bool"), ("Connector", "Bool"), ("Seal", "Bool")):
             obj.addProperty("App::Property"+kind, name, "Print")
         expression(obj, "PrintStart", start)
         obj.UpperShell = upper
         obj.Insert = insert
         obj.Connector = connector
+        obj.Seal = seal
+        if seal:
+            require(seal_length is not None, f"{label}: missing seal length.")
+            obj.addProperty("App::PropertyLength", "SealLength", "Seal")
+            expression(obj, "SealLength", seal_length)
         return obj
 
 
@@ -235,17 +291,24 @@ def make_geometry(doc):
         tube = b.cut(side+"Tube", outer, bore)
         if lower:
             for name, z in (("Plug", start), ("Tenon", p+"shoulder - "+p+"glue_depth")):
-                tool = b.cylinder(name+"GlueCavity", f"({p}slide_od + {p}glue_clearance) / 2",
+                cavity_radius = f"({p}slide_od + {p}glue_clearance) / 2 + {p}seal_radial_growth"
+                tool = b.cylinder(name+"GlueCavity", cavity_radius,
                                   p+"glue_depth", z)
                 tube = b.cut(name+"Socket", tube, tool)
+                b.seal(name+"Seal", f"straight-lower-{name.lower()}-seal",
+                       cavity_radius, p+"seal_id / 2", p+"glue_depth", z)
         else:
-            tool = b.cylinder("SlideCavity", f"({p}slide_od + {p}slide_clearance) / 2",
+            cavity_radius = f"({p}slide_od + {p}slide_clearance) / 2 + {p}seal_radial_growth"
+            tool = b.cylinder("SlideCavity", cavity_radius,
                               p+"slide_length", start)
             tube = b.cut("SlideSocket", tube, tool)
+            b.seal("SlideSeal", "straight-upper-slide-seal", cavity_radius,
+                   p+"seal_id / 2", p+"slide_length", start, split=True)
         for j in range(1, count):
             name = side+f"Connector{j}"
             sleeve_start = f"({start}) + ({height}) * {j} / {count} - {p}connector_length / 2"
-            cavity = b.cylinder(name+"Cavity", f"({p}slide_od + {p}glue_clearance) / 2",
+            cavity_radius = f"({p}slide_od + {p}glue_clearance) / 2 + {p}seal_radial_growth"
+            cavity = b.cylinder(name+"Cavity", cavity_radius,
                                 p+"connector_length", sleeve_start)
             tube = b.cut(name+"Socket", tube, cavity)
             sleeve = b.cylinder(name+"Outer", p+"slide_od / 2", p+"connector_length", sleeve_start)
@@ -254,6 +317,9 @@ def make_geometry(doc):
             sleeve = b.cut(name, sleeve, through)
             b.final(sleeve, f"straight-{side.lower()}-connector-{j}", sleeve_start, False,
                     insert=True, connector=True)
+            b.seal(name+"Seal", f"straight-{side.lower()}-connector-{j}-seal",
+                   cavity_radius, p+"seal_id / 2", p+"connector_length", sleeve_start,
+                   split=True)
         for upper in (False, True):
             name = side + ("Female" if upper else "Male")
             shell = b.half(name+"Half", tube, start, height, upper)
@@ -341,6 +407,7 @@ def make_layouts(doc, parts):
         plate.Label = "MK4 plate: "+side.lower()+" assembly (250 x 210)"
         plates[side] = plate
     rows = {"Lower": 0, "Upper": 0}
+    seal_columns = {"Lower": 0, "Upper": 0}
     for part in parts.Group:
         link = doc.addObject("App::Link", part.Name+"Assembly")
         link.setLink(part)
@@ -351,20 +418,30 @@ def make_layouts(doc, parts):
         print_link.setLink(part)
         print_link.Label = part.Label+" (print)"
         plates[plate_name].addObject(print_link)
-        if part.Insert:
+        if part.Seal:
             print_link.Placement = App.Placement()
-            print_link.Placement.Base.x = 25
+            column = seal_columns[plate_name] % 4
+            row = seal_columns[plate_name] // 4
+            print_link.Placement.Base.x = 175 + 20*column
+            print_link.Placement.Base.y = 175 - 20*row
             expression(print_link, "Placement.Base.z", "-"+part.Name+".PrintStart")
+            seal_columns[plate_name] += 1
         else:
-            print_link.Placement = App.Placement(V(0, 0, 0), rotation(-1 if part.UpperShell else 1))
-            expression(print_link, "Placement.Base.x", "10 mm - "+part.Name+".PrintStart")
-            expression(print_link, "Placement.Base.z", "StraightParameters.body_af / 2")
-        print_link.Placement.Base.y = 20 + 32*rows[plate_name]
-        rows[plate_name] += 1
+            if part.Insert:
+                print_link.Placement = App.Placement()
+                print_link.Placement.Base.x = 25
+                expression(print_link, "Placement.Base.z", "-"+part.Name+".PrintStart")
+            else:
+                print_link.Placement = App.Placement(V(0, 0, 0), rotation(-1 if part.UpperShell else 1))
+                expression(print_link, "Placement.Base.x", "10 mm - "+part.Name+".PrintStart")
+                expression(print_link, "Placement.Base.z", "StraightParameters.body_af / 2")
+            print_link.Placement.Base.y = 20 + 32*rows[plate_name]
+            rows[plate_name] += 1
         print_link.Visibility = True
         link.Visibility = True
         if App.GuiUp:
-            color = (0.72, 0.85, 0.93) if plate_name == "Lower" else (0.71, 0.86, 0.76)
+            color = ((0.15, 0.68, 0.58) if part.Seal else
+                     (0.72, 0.85, 0.93) if plate_name == "Lower" else (0.71, 0.86, 0.76))
             part.ViewObject.ShapeColor = color
     assembled.Visibility = True
     for plate in plates.values():
@@ -472,6 +549,8 @@ def check_connectors(doc, parts):
         shells = compound([obj for obj in parts if not obj.Insert and f"-{side.lower()}-" in obj.Label])
         for j in range(1, count):
             sleeve = doc.getObject(f"Straight{side}Connector{j}")
+            seals = [doc.getObject(f"Straight{side}Connector{j}Seal{i}") for i in (1, 2)]
+            seal_shape = Part.makeCompound([seal.Shape for seal in seals])
             centre = start+height*j/count
             z0 = centre-scalar(doc, "connector_length")/2
             r = scalar(doc, "slide_od")/2
@@ -480,21 +559,68 @@ def check_connectors(doc, parts):
                 Part.makeCylinder(bore, scalar(doc, "connector_length"), V(0, 0, z0)))
             require(ideal.cut(sleeve.Shape).Volume + sleeve.Shape.cut(ideal).Volume < 1e-6,
                     f"{sleeve.Label}: not a continuous full-round sleeve with the shared bore.")
+            outer_r = scalar(doc, "glue_clearance")/2 + r + scalar(doc, "seal_radial_growth")
+            inner_r = scalar(doc, "seal_id")/2
+            bevel = scalar(doc, "seal_bevel")
+            liner = Part.makeCylinder(outer_r, scalar(doc, "connector_length"), V(0, 0, z0))
+            cores = []
+            for piece in range(2):
+                ps = z0+piece*scalar(doc, "connector_length")/2
+                ph = scalar(doc, "connector_length")/2
+                core = Part.makeCylinder(inner_r, ph-bevel, V(0, 0, ps+bevel))
+                core = core.fuse(Part.makeCone(inner_r+bevel, inner_r, bevel, V(0, 0, ps)))
+                cores.append(core)
+            liner = liner.cut(cores[0]).cut(cores[1])
+            require(seal_shape.cut(liner).Volume + liner.cut(seal_shape).Volume < 1e-6,
+                    f"{sleeve.Label}: two TPU sections do not span the full connector pocket.")
             for seam in (centre-scalar(doc, "seam_stagger")/2, centre+scalar(doc, "seam_stagger")/2):
                 require(seam-z0 >= scalar(doc, "connector_depth")-1e-6
                         and z0+scalar(doc, "connector_length")-seam >= scalar(doc, "connector_depth")-1e-6,
                         f"{sleeve.Label}: insufficient overlap past a staggered seam.")
                 gap = Part.makeBox(100, 100, 0.4, V(-50, -50, seam-0.2))
-                gapped = shells.cut(gap).fuse(sleeve.Shape)
+                gapped = shells.cut(gap).fuse(sleeve.Shape).fuse(seal_shape)
                 ring = Part.makeCylinder(r, 0.4, V(0, 0, seam-0.2)).cut(
                     Part.makeCylinder(bore, 0.4, V(0, 0, seam-0.2)))
                 require(ring.cut(gapped).Volume < 1e-6,
-                        f"{sleeve.Label}: sleeve wall does not bridge simulated 0.4 mm end gap.")
+                        f"{sleeve.Label}: connector and TPU liner do not seal a simulated 0.4 mm end gap.")
             cavity = doc.getObject(f"Straight{side}Connector{j}Cavity")
-            require(abs(2*(cavity.Radius.Value-r)-scalar(doc, "glue_clearance")) < 1e-8,
-                    f"{sleeve.Label}: incorrect diametral glue clearance.")
-            print(f"PASS {sleeve.Label}: full-round bore, {scalar(doc, 'connector_depth'):g} mm minimum overlap, "
-                  "simulated 0.4 mm end gaps bridged")
+            expected_growth = scalar(doc, "glue_clearance") + 2*scalar(doc, "seal_radial_growth")
+            require(abs(2*(cavity.Radius.Value-r)-expected_growth) < 1e-8,
+                    f"{sleeve.Label}: incorrect expanded connector pocket.")
+            require(abs(cavity.Radius.Value-(r+scalar(doc, "glue_clearance")/2
+                                              +scalar(doc, "seal_radial_growth"))) < 1e-8,
+                    f"{sleeve.Label}: TPU liner outer radius does not match the pocket.")
+            print(f"PASS {sleeve.Label}: two-piece full-length TPU liner, {scalar(doc, 'connector_depth'):g} mm minimum "
+                  "overlap, simulated 0.4 mm end gaps bridged")
+
+
+def check_end_seals(doc):
+    p = doc.StraightParameters
+    expected = (
+        ("StraightPlugSeal", "StraightPlugGlueCavity", scalar(doc, "stock_depth"), scalar(doc, "glue_depth")),
+        ("StraightTenonSeal", "StraightTenonGlueCavity",
+         scalar(doc, "shoulder")-scalar(doc, "glue_depth"), scalar(doc, "glue_depth")),
+        ("StraightSlideSeal1", "StraightSlideCavity", scalar(doc, "upper_start"),
+         scalar(doc, "slide_length")/2),
+        ("StraightSlideSeal2", "StraightSlideCavity",
+         scalar(doc, "upper_start")+scalar(doc, "slide_length")/2, scalar(doc, "slide_length")/2),
+    )
+    for seal_name, cavity_name, start, seal_length in expected:
+        seal = doc.getObject(seal_name)
+        cavity = doc.getObject(cavity_name)
+        require(abs(length(seal.SealLength)-seal_length) < 1e-8,
+                f"{seal.Label}: does not span the full receiving-bore length.")
+        inner_r = scalar(doc, "seal_id")/2
+        bevel = scalar(doc, "seal_bevel")
+        inner_profile = Part.makeCylinder(inner_r, seal_length-bevel, V(0, 0, start+bevel))
+        inner_profile = inner_profile.fuse(
+            Part.makeCone(inner_r+bevel, inner_r, bevel, V(0, 0, start)))
+        expected_shape = Part.makeCylinder(cavity.Radius.Value, seal_length, V(0, 0, start)).cut(
+            inner_profile)
+        require(seal.Shape.cut(expected_shape).Volume + expected_shape.cut(seal.Shape).Volume < 1e-6,
+                f"{seal.Label}: dimensions do not match its receiving bore and insert.")
+        print(f"PASS {seal.Label}: full {seal_length:g} mm entry length, "
+              f"Ø{scalar(doc, 'seal_id'):g} mm free ID")
 
 
 def check(doc):
@@ -510,13 +636,32 @@ def check(doc):
         if obj.Name.startswith(PREFIX):
             require(not obj.State or "Invalid" not in obj.State, f"{obj.Name}: {obj.State}")
     parts = list(doc.StraightParts.Group)
-    require(len(parts) == sum(2*section_count(doc, side)-1 for side in ("Lower", "Upper"))+2,
-            "Expected whole body sections, seam sleeves and two end inserts.")
-    inserts = [obj for obj in parts if obj.Insert and not obj.Connector]
+    connector_count = sum(section_count(doc, side)-1 for side in ("Lower", "Upper"))
+    expected_seals = 4 + 2*connector_count
+    require(len(parts) == sum(2*section_count(doc, side)-1 for side in ("Lower", "Upper"))+2+expected_seals,
+            "Expected body sections, seam connectors, inserts and TPU seal sections.")
+    seals = [obj for obj in parts if obj.Seal]
+    require(len(seals) == expected_seals, "Missing TPU seal sections.")
+    require(abs(scalar(doc, "seal_id") -
+                (scalar(doc, "slide_od")-2*scalar(doc, "seal_radial_interference"))) < 1e-8,
+            "Incorrect free TPU seal ID.")
+    inserts = [obj for obj in parts if obj.Insert and not obj.Connector and not obj.Seal]
     require({obj.Name for obj in inserts} == {"StraightPlug", "StraightTenon"},
             "Expected one whole socket plug and one whole tuning tenon.")
     for obj in parts:
         require(obj.Shape.isValid() and len(obj.Shape.Solids) == 1, f"{obj.Label}: invalid or disconnected part.")
+    insert_seal_pairs = {
+        frozenset(("StraightPlug", "StraightPlugSeal")),
+        frozenset(("StraightTenon", "StraightTenonSeal")),
+        frozenset(("StraightTenon", "StraightSlideSeal1")),
+        frozenset(("StraightTenon", "StraightSlideSeal2")),
+    }
+    insert_seal_pairs.update(
+        frozenset((f"Straight{side}Connector{j}", f"Straight{side}Connector{j}Seal{i}"))
+        for side in ("Lower", "Upper")
+        for j in range(1, section_count(doc, side))
+        for i in (1, 2)
+    )
     for plate_name in ("Lower", "Upper"):
         plate = doc.getObject("StraightPrint"+plate_name)
         shapes = []
@@ -529,9 +674,13 @@ def check(doc):
             if link.LinkedObject.Insert:
                 require((link.Placement.Rotation.multVec(V(0, 0, 1))-V(0, 0, 1)).Length < 1e-8,
                         f"{link.Label}: insert must print upright.")
-                expected_height = (scalar(doc, "connector_length") if link.LinkedObject.Connector
-                                   else scalar(doc, "glue_depth") + scalar(
-                                       doc, "stock_depth" if link.LinkedObject.Name == "StraightPlug" else "slide_length"))
+                if link.LinkedObject.Seal:
+                    expected_height = length(link.LinkedObject.SealLength)
+                else:
+                    expected_height = (scalar(doc, "connector_length") if link.LinkedObject.Connector
+                                       else scalar(doc, "glue_depth") + scalar(
+                                           doc, "stock_depth" if link.LinkedObject.Name == "StraightPlug"
+                                           else "slide_length"))
                 require(abs(bb.ZLength-expected_height) < 1e-6, f"{link.Label}: wrong upright height.")
             bed_contact = item.common(Part.makeBox(250, 210, 0.05)).Volume / 0.05
             require(bed_contact > 10, f"{link.Label}: inadequate bed contact.")
@@ -549,7 +698,6 @@ def check(doc):
         require(abs(combined.BoundBox.ZLength-expected) < 1e-6, f"{label}: wrong transport length.")
         require(combined.BoundBox.ZLength <= 600, f"{label}: exceeds 600 mm transport length.")
         for solid in combined.Solids[1:]:
-            # Clearance seams are intentionally bridged by adhesive, not coincident solids.
             require(solid.isValid(), f"{label}: invalid component.")
         visited = {0}
         while True:
@@ -561,10 +709,15 @@ def check(doc):
                 break
             visited.update(neighbours)
         require(len(visited) == len(objs), f"{label}: a component cannot be reached across the glue seams.")
-        print(f"PASS {label} glued transport length: {expected:.3f} mm")
+        print(f"PASS {label} glue-free sealed assembly length: {expected:.3f} mm")
     for i, a in enumerate(parts):
         for b in parts[i+1:]:
-            require(a.Shape.common(b.Shape).Volume < 1e-5, f"Assembly collision: {a.Label} / {b.Label}")
+            pair = frozenset((a.Name, b.Name))
+            overlap = a.Shape.common(b.Shape).Volume
+            if pair in insert_seal_pairs:
+                require(overlap > 1e-5, f"{a.Label} / {b.Label}: expected TPU compression is missing.")
+            else:
+                require(overlap < 1e-5, f"Assembly collision: {a.Label} / {b.Label}")
     all_parts = compound(parts)
     bore = scalar(doc, "bore")/2
     probe = Part.makeCylinder(bore-0.01, scalar(doc, "assembled_length")-0.02, V(0, 0, 0.01))
@@ -594,21 +747,54 @@ def check(doc):
                 require(abs(measured-normal_gap) < 1e-6,
                         f"{side} rail {rail}: actual groove face clearance is {measured:g} mm.")
     original_pull = scalar(doc, "slide_pull")
+    original_interference = scalar(doc, "seal_radial_interference")
     try:
         for pull in (0, scalar(doc, "slide_nominal"), scalar(doc, "slide_max")):
             doc.StraightParameters.slide_pull = pull
             doc.recompute()
             require(scalar(doc, "engagement") >= 25, "Insufficient tuning-joint engagement.")
-            lower_shape = compound(lower)
-            upper_shape = compound(upper)
-            require(lower_shape.common(upper_shape).Volume < 1e-5, "Tuning joint collision.")
+            lower_rigid = compound([obj for obj in lower if not obj.Seal])
+            upper_rigid = compound([obj for obj in upper if not obj.Seal])
+            require(lower_rigid.common(upper_rigid).Volume < 1e-5, "Tuning joint rigid-part collision.")
+            slide_seal = Part.makeCompound([
+                doc.StraightSlideSeal1.Shape, doc.StraightSlideSeal2.Shape])
+            tenon = doc.StraightTenon.Shape
+            overlap_start = scalar(doc, "upper_start")
+            overlap_length = scalar(doc, "engagement")
+            piece_length = scalar(doc, "slide_length")/2
+            bevel = scalar(doc, "seal_bevel")
+            inner_r = scalar(doc, "seal_id")/2
+            outer_r = doc.StraightSlideCavity.Radius.Value
+            outer = Part.makeCylinder(outer_r, scalar(doc, "slide_length"),
+                                      V(0, 0, overlap_start))
+            core_profile = []
+            for piece in range(2):
+                ps = overlap_start+piece*piece_length
+                pe = ps+piece_length
+                core = Part.makeCylinder(inner_r, piece_length-bevel, V(0, 0, ps+bevel))
+                core = core.fuse(Part.makeCone(inner_r+bevel, inner_r, bevel, V(0, 0, ps)))
+                core_profile.append(core)
+            expected_liner = outer.cut(core_profile[0]).cut(core_profile[1])
+            overlap_clip = Part.makeBox(100, 100, overlap_length, V(-50, -50, overlap_start))
+            expected_contact = expected_liner.common(overlap_clip).common(tenon)
+            contact = slide_seal.common(tenon)
+            require(contact.cut(expected_contact).Volume + expected_contact.cut(contact).Volume < 1e-6,
+                    "Tuning liner compression does not match the slide engagement.")
             print(f"PASS tuning pull {pull:g} mm: engagement {scalar(doc, 'engagement'):g} mm")
+        doc.StraightParameters.seal_radial_interference = original_interference + 0.05
+        doc.recompute()
+        require(abs(doc.StraightPlugSealCore.Radius.Value -
+                    (scalar(doc, "slide_od")/2-original_interference-0.05)) < 1e-8,
+                "TPU interference edit did not propagate to the liner.")
+        print("PASS TPU interference edit updates the liner ID")
     finally:
         doc.StraightParameters.slide_pull = original_pull
+        doc.StraightParameters.seal_radial_interference = original_interference
         doc.recompute()
     print(f"PASS shared bore {2*bore:g} mm; nominal length {scalar(doc, 'nominal_length'):g} mm")
     print(f"PASS hex rails: {scalar(doc, 'rail_af'):g} mm AF, "
-          f"{scalar(doc, 'rail_clearance'):g} mm TOTAL clearance")
+          f"{scalar(doc, 'rail_clearance'):g} mm TOTAL clearance at ±{scalar(doc, 'rail_x'):g} mm")
+    check_end_seals(doc)
     check_connectors(doc, parts)
     check_overhangs(doc)
 
@@ -653,6 +839,7 @@ def regression_test(doc):
         ("rail_clearance", -0.1, "Rail dimensions"),
         ("transport_limit", 400, "transport assembly"),
         ("connector_depth", 5, "Seam sleeves"),
+        ("seal_radial_interference", 0, "Seal interference"),
     ):
         saved = getattr(doc.StraightParameters, prop)
         try:

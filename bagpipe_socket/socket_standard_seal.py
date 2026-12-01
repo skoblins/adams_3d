@@ -30,7 +30,7 @@ def configure(doc):
     vs = doc.VarSet
     for args in (
         ("seal_bore_growth", "Length", 2.0, "Flexible seal", "Radial increase in the standard socket entry bore."),
-        ("seal_radial_interference", "Length", 0.2, "Flexible seal", "Radial squeeze against the Burdon spigot."),
+        ("seal_radial_interference", "Length", 0.15, "Flexible seal", "Radial squeeze against the Burdon spigot."),
         ("seal_insert_d", "Length", 20.1, "Flexible seal", "Outside diameter of the matching Burdon spigot."),
         ("seal_infill_pct", "Float", 5.0, "Flexible seal", "Recommended flexible-filament infill percentage."),
         ("seal_bevel", "Length", 1.0, "Flexible seal", "45-degree internal entry bevel depth and radial expansion."),

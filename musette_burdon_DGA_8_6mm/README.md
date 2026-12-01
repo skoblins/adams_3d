@@ -13,7 +13,7 @@ acoustic model; see below.
 
 ## Air paths and tuning
 
-The one-piece head is a circular cylinder, 13 mm thick and 69.6 mm in diameter.
+The one-piece head is a circular cylinder, 13 mm thick and 65.6 mm in diameter.
 The outside wall is nominally 2 mm thick. Its round spigot is 28.1 mm in diameter
 and 40 mm long. That leaves 10 mm of the socket's 50 mm sleeve unused while keeping
 the same 28.4 mm bore; the diametral clearance is 0.3 mm.
@@ -108,7 +108,7 @@ Check the internal crowns and tuning holes for sag or blockage after printing. P
 along their length. PETG and a 0.4 mm nozzle are the starting material and nozzle settings.
 
 The body and pipes are one-piece parts and fit the Prusa MK4's 250 x 210 mm bed without joints. The circular
-head footprint is 69.6 x 69.6 mm; its broad face is on the bed with the socket spigot upright.
+head footprint is 65.6 x 65.6 mm; its broad face is on the bed with the socket spigot upright.
 
 The former `Body.Face40` (G/A, 14.137 mm²) and `Body.Face48` (D, 25.133 mm²) were planar half-caps
 exposed by joining oblique cylinders to vertical risers. The swept feeds remove those caps and the

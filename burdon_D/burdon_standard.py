@@ -67,7 +67,7 @@ def make_parameters(doc):
         ("slide_pull", "Length", 20.0, "Tuning", "Current shoulder separation; adjust 0 to slide_max."),
         ("slide_max", "Length", 40.0, "Tuning", "Maximum working pull, preserving 30 mm engagement."),
         ("seal_radial_growth", "Length", 2.0, "Seals", "Radial increase in each receiving bore for its separate TPU liner."),
-        ("seal_radial_interference", "Length", 0.2, "Seals", "Radial compression of the free liner ID against an inserted part."),
+        ("seal_radial_interference", "Length", 0.15, "Seals", "Radial compression of the free liner ID against an inserted part."),
         ("seal_infill_pct", "Float", 5.0, "Seals", "Recommended TPU infill percentage; set in the slicer."),
         ("seal_bevel", "Length", 1.0, "Seals", "45-degree internal entry bevel depth and radial expansion."),
         ("max_print_length", "Length", 230.0, "Limits", "Target maximum axial print-part length."),

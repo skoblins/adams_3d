@@ -26,7 +26,7 @@ The bag socket and reed are at the lower end; the open outlet points upwards. Th
 
 Neither assembly exceeds 600 mm. At the nominal 20 mm shoulder separation the complete pipe is 768.4 mm long, excluding the reed. The male tube extends 70 mm beyond the lower body's shoulder; engagement is 50 mm nominally and at least 30 mm over the **0–40 mm working pull**. It can be pulled completely apart for transport.
 
-The tuning tube has an 8 mm bore and 12 mm outside diameter. Two 35 mm TPU sections, fitted end-to-end, line the full 70 mm depth of the upper receiving bore. Their free ID is Ø11.6 mm, giving 0.2 mm radial squeeze on the Ø12 mm tube; the body bore is enlarged to Ø16.3 mm for the liners. Each section has a 45-degree internal entry bevel, 1 mm axially and radially, only on the plug-entry end. This replaces PTFE/hemp wrapping at the tuning slide. Insertion torque, airtightness and resistance to slipping must be physically tested. There is no retaining stop: do not exceed the 40 mm working pull while playing.
+The tuning tube has an 8 mm bore and 12 mm outside diameter. Two 35 mm TPU sections, fitted end-to-end, line the full 70 mm depth of the upper receiving bore. Their free ID is Ø11.7 mm, giving 0.15 mm radial squeeze on the Ø12 mm tube; the body bore is enlarged to Ø16.3 mm for the liners. Each section has a 45-degree internal entry bevel, 1 mm axially and radially, only on the plug-entry end. This replaces PTFE/hemp wrapping at the tuning slide. Insertion torque, airtightness and resistance to slipping must be physically tested. There is no retaining stop: do not exceed the 40 mm working pull while playing.
 
 ### Whole pipe sections and joint rails
 
@@ -35,15 +35,15 @@ Each body consists of two whole-tube print sections. Their transverse joint has 
 - The overlapping joint carries **two male hexagonal rails**, 2.4 mm across flats, and matching recessed channels, 2.6 mm across flats. Their centers were moved outward from ±9 mm to ±10.9 mm to clear the enlarged seal pockets; rail profile and fit are unchanged.
 - The clearance is **0.2 mm total across flats**, or **0.1 mm normal to each mating face**.
 - The rails align the section ends but are not part of the airtight seal or the detachable tuning joint. The longitudinal body seams are assembled without glue.
-- The round plug and tuning tube are each printed in one piece, upright. Their Ø12 mm stems enter 20 mm into the lower body. Separate TPU liners span each full socket depth; the body bores are Ø16.2 mm and the free liner IDs are Ø11.6 mm.
+- The round plug and tuning tube are each printed in one piece, upright. Their Ø12 mm stems enter 20 mm into the lower body. Separate TPU liners span each full socket depth; the body bores are Ø16.2 mm and the free liner IDs are Ø11.7 mm.
 
 ### Round seam-sealing connectors
 
-Each body assembly contains one **full-round Ø12 mm outside / Ø8 mm inside × 60 mm long connector**. Two 30 mm TPU sections, fitted end-to-end, line the connector's full 60 mm pocket, which is enlarged from Ø12.2 to Ø16.2 mm. Their free ID is Ø11.6 mm, providing 0.2 mm radial squeeze on the connector. The connector extends at least **20 mm beyond each staggered seam** and bridges small end-face gaps without narrowing the acoustic bore or changing the assembled length.
+Each body assembly contains one **full-round Ø12 mm outside / Ø8 mm inside × 60 mm long connector**. Two 30 mm TPU sections, fitted end-to-end, line the connector's full 60 mm pocket, which is enlarged from Ø12.2 to Ø16.2 mm. Their free ID is Ø11.7 mm, providing 0.15 mm radial squeeze on the connector. The connector extends at least **20 mm beyond each staggered seam** and bridges small end-face gaps without narrowing the acoustic bore or changing the assembled length.
 
 The two connectors and their four matching liner sections print upright. `connector_depth` sets the connector overlap beyond each seam; its length is `seam_stagger + 2 * connector_depth`. The liners seal around the connector; the 2.4 mm rails remain for alignment and are not lined. Each additional staggered seam pair generated for a longer pipe receives its own connector and two liner sections.
 
-The two connector-liner sections replace adhesive at the transverse body seams. Press them into the pocket end-to-end, then fit the connector into their Ø11.6 mm free ID. No glue is used at the section joints. The Ø8 mm acoustic bore remains unchanged.
+The two connector-liner sections replace adhesive at the transverse body seams. Press them into the pocket end-to-end, then fit the connector into their Ø11.7 mm free ID. No glue is used at the section joints. The Ø8 mm acoustic bore remains unchanged.
 
 The liners require the enlarged-pocket body sections; they do not fit the original Ø12.2 mm pockets. Use the matching whole-section STLs and reload them in any existing slicer project.
 
@@ -66,7 +66,7 @@ Print the rigid parts in PETG and the eight Burdon seal sections in flexible TPU
 2. Fit the 20 mm plug-stem and tuning-tube-stem liners in the lower body's sockets, then press in the rigid inserts to their shoulders. No glue is used.
 3. Fit the two 35 mm TPU sections end-to-end in the upper tuning socket. Slide the upper assembly over the tuning tube; start with **20 mm between the body shoulders**, giving 50 mm engagement. Do not add PTFE/hemp wrapping or grease until the TPU fit has been tested.
 4. Fit the existing D reed into the unchanged Ø10 seat with its usual sealing wrap. Follow the [reed setup](../burdon_reed_D/README.md), then tune under playing pressure. Pulling the pipe slide out generally lowers pitch; the reed's tuning plug and ligature remain available.
-5. Press the separate full-length liner into the standard bag socket (see [bagpipe_socket](../bagpipe_socket/README.md)), then insert the Ø20.1 bag spigot. The socket liner is 86 mm long, with a Ø19.7 mm free ID.
+5. Press the separate full-length liner into the standard bag socket (see [bagpipe_socket](../bagpipe_socket/README.md)), then insert the Ø20.1 bag spigot. The socket liner is 86 mm long, with a Ø19.8 mm free ID.
 
 ## Model and scripts
 

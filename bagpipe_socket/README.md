@@ -8,12 +8,12 @@ Bag sockets and the bag-front plug live in this directory. The folded and straig
 
 | Tree group | Bore | Sleeve length | Thread | Matching spigot |
 |---|---|---|---|---|
-| `StandardSocket` | Ø24.4 mm liner seat; TPU free ID Ø19.7 mm | 86 mm | M28 × 2 | Ø20.1 mm [Burdon](../burdon_D/README.md) |
+| `StandardSocket` | Ø24.4 mm liner seat; TPU free ID Ø19.8 mm | 86 mm | M28 × 2 | Ø20.1 mm [Burdon](../burdon_D/README.md) |
 | `MusetteSocket` | Ø28.4 mm | 50 mm | M36 × 2 | Ø28.1 × 50 mm [musette](../musette_burdon_DGA_8_6mm/README.md) |
 
 Each variant contains its own base, washer, cap and `App::VarSet`. The standard uses `VarSet`; the musette's `Musette parameters` object is linked by `MusetteSocket.Parameters`. The musette group is displayed 90 mm to the right of the standard, without changing its local assembly dimensions. Hiding either group isolates the other.
 
-The standard socket's Ø20.4 mm entry was enlarged to a Ø24.4 mm liner seat. A separate 86 mm TPU liner has a free ID of Ø19.7 mm, giving 0.2 mm radial squeeze on the matching Ø20.1 mm Burdon spigot. The liner has a 45-degree internal entry bevel, 1 mm axially and radially, only at the plug-entry end. Print the liner in flexible TPU at **5% infill**. The musette socket is unchanged.
+The standard socket's Ø20.4 mm entry was enlarged to a Ø24.4 mm liner seat. A separate 86 mm TPU liner has a free ID of Ø19.8 mm, giving 0.15 mm radial squeeze on the matching Ø20.1 mm Burdon spigot. The liner has a 45-degree internal entry bevel, 1 mm axially and radially, only at the plug-entry end. Print the liner in flexible TPU at **5% infill**. The musette socket is unchanged.
 
 All socket parts that pass through the bag's front opening must target **Ø58 mm or less**, with **Ø60 mm an absolute maximum**. This includes the flanges, not just the cylindrical sleeve.
 

@@ -1,16 +1,16 @@
-"""Shared configuration for stroik1-D-leaf_PLA_flexi-sealing export scripts.
+"""Shared configuration for stroik/stroik.FCStd export scripts.
 
 VarSet defaults (from the .FCStd project):
-    d_inner             = 5.30 mm   (App::PropertyLength)
-    d_outer             = 6.00 mm   (App::PropertyLength)
+    d_inner             = 4.00 mm   (App::PropertyLength)
+    d_outer             = 4.80 mm   (App::PropertyLength)
     d_outer_plug        = 6.05 mm   (App::PropertyDistance)
-    leaf_end_thickness  = 0.19 mm   (App::PropertyDistance)
-    leaf_gap            = 1.85 mm   (App::PropertyDistance)
-    leaf_len            = 35.50 mm  (App::PropertyLength)
-    leaf_start_thickness= 1.42 mm   (App::PropertyDistance)
+    leaf_end_thickness  = 0.20 mm   (App::PropertyDistance)
+    leaf_gap            = 0.80 mm   (App::PropertyDistance)
+    leaf_len            = 28.00 mm  (App::PropertyLength)
+    leaf_start_thickness= 1.20 mm   (App::PropertyDistance)
     plug_inner_start    = 4.00 mm   (App::PropertyDistance)
     plug_len            = 15.00 mm  (App::PropertyDistance)
-    plug_outer_start    = 4.40 mm   (App::PropertyDistance)
+    plug_outer_start    = 4.50 mm   (App::PropertyDistance)
 """
 
 import os

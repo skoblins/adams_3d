@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Generate STL exports from stroik1-D-leaf_PLA_flexi-sealing.FCStd.
+# Generate STL exports from stroik/stroik.FCStd.
 #
 # Usage: ./generate.sh <target> [target ...]
 #   targets: reeds, leafs, box, lid, reed_box, reed_lid

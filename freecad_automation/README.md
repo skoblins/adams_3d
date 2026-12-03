@@ -2,7 +2,7 @@
 
 The current saved D-chanter reed setup and generation context are preserved in the [D-chanter acoustic reference](../acoustics/d_chanter/README.md), independently of sweep candidates.
 
-Parametric STL export from `stroik/stroik1-D-leaf_PLA_flexi-sealing.FCStd`.
+Parametric STL export from `stroik/stroik.FCStd`.
 
 FreeCAD project has two bodies:
 - **Body** (stroik/reed) — swept over `leaf_len × leaf_gap`
@@ -102,13 +102,13 @@ freecad                                            # GUI
 
 | Variable | Default | Type |
 |---|---|---|
-| `d_inner` | 5.30 mm | Length |
-| `d_outer` | 6.00 mm | Length |
+| `d_inner` | 4.00 mm | Length |
+| `d_outer` | 4.80 mm | Length |
 | `d_outer_plug` | 6.05 mm | Distance |
-| `leaf_end_thickness` | 0.19 mm | Distance |
-| `leaf_gap` | 1.85 mm | Distance |
-| `leaf_len` | 35.50 mm | Length |
-| `leaf_start_thickness` | 1.42 mm | Distance |
+| `leaf_end_thickness` | 0.20 mm | Distance |
+| `leaf_gap` | 0.80 mm | Distance |
+| `leaf_len` | 28.00 mm | Length |
+| `leaf_start_thickness` | 1.20 mm | Distance |
 | `plug_inner_start` | 4.00 mm | Distance |
 | `plug_len` | 15.00 mm | Distance |
-| `plug_outer_start` | 4.40 mm | Distance |
+| `plug_outer_start` | 4.50 mm | Distance |

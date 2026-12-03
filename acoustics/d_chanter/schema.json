@@ -1,0 +1,445 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "D-chanter acoustic records, version 1",
+  "anyOf": [
+    {"$ref": "#/$defs/configuration"},
+    {"$ref": "#/$defs/observation"},
+    {"$ref": "#/$defs/model"},
+    {"$ref": "#/$defs/solver_input"},
+    {"$ref": "#/$defs/solver_result"}
+  ],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "quantity": {
+      "type": "object",
+      "required": ["value", "unit", "uncertainty", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {"type": ["number", "null"]},
+        "unit": {"enum": ["Hz", "Pa", "L/min", "dB", "cents", "ratio", "m", "kg/m3"]},
+        "uncertainty": {"type": ["number", "null"], "minimum": 0},
+        "evidence": {"enum": ["unknown", "measured", "reported_numeric", "assumed"]}
+      }
+    },
+    "hole_open": {
+      "type": "array", "minItems": 9, "maxItems": 9,
+      "items": {"type": "boolean"}
+    },
+    "parameter": {
+      "type": "object",
+      "required": ["value", "unit", "type", "group", "description", "expression"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {"type": "number"},
+        "unit": {"enum": ["mm", "deg", "1"]},
+        "type": {"enum": ["App::PropertyLength", "App::PropertyDistance", "App::PropertyAngle", "App::PropertyFloat"]},
+        "group": {"type": "string"},
+        "description": {"type": "string"},
+        "expression": {"type": ["string", "null"]}
+      }
+    },
+    "component": {
+      "type": "object",
+      "required": ["id", "source", "parameters", "construction", "geometry"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "source": {"type": "string"},
+        "parameters": {"type": "object", "additionalProperties": {"$ref": "#/$defs/parameter"}},
+        "construction": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object", "required": ["type", "expressions", "saved_properties_xml"],
+            "properties": {
+              "type": {"type": "string"},
+              "expressions": {"type": "object", "additionalProperties": {"type": "string"}},
+              "saved_properties_xml": {"type": "string"}
+            },
+            "additionalProperties": false
+          }
+        },
+        "geometry": {"anyOf": [{"$ref": "#/$defs/reed_geometry"}, {"$ref": "#/$defs/chanter_geometry"}]}
+      }
+    },
+    "configuration": {
+      "type": "object",
+      "required": ["record_type", "schema_version", "id", "provenance", "components", "generation"],
+      "additionalProperties": false,
+      "properties": {
+        "record_type": {"const": "configuration"},
+        "schema_version": {"const": 1},
+        "id": {"$ref": "#/$defs/id"},
+        "provenance": {
+          "type": "object", "required": ["source_sha256", "authority", "capture_method"],
+          "properties": {
+            "source_sha256": {"type": "object", "additionalProperties": {"$ref": "#/$defs/hash"}},
+            "authority": {"type": "string"},
+            "capture_method": {"type": "string"}
+          },
+          "additionalProperties": false
+        },
+        "components": {
+          "type": "object", "required": ["reed", "round", "hex"],
+          "properties": {
+            "reed": {"$ref": "#/$defs/component"},
+            "round": {"$ref": "#/$defs/component"},
+            "hex": {"$ref": "#/$defs/component"}
+          },
+          "additionalProperties": false
+        },
+        "generation": {
+          "type": "object", "required": ["project_path", "reed_ranges", "leaf_ranges", "range_semantics", "source_text"],
+          "properties": {
+            "project_path": {"type": "string"},
+            "reed_ranges": {"$ref": "#/$defs/ranges"},
+            "leaf_ranges": {"$ref": "#/$defs/ranges"},
+            "range_semantics": {"type": "string"},
+            "source_text": {"type": "string"}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "ranges": {
+      "type": "object",
+      "additionalProperties": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}
+    },
+    "positive": {"type": "number", "minimum": 1e-12},
+    "optional_length": {"type": ["number", "null"], "minimum": 0},
+    "leaf_point": {
+      "type": "object", "required": ["z_m", "sample_z_m", "width_m", "thickness_m", "area_m2"],
+      "properties": {
+        "z_m": {"type": "number", "minimum": 0},
+        "sample_z_m": {"type": "number", "minimum": 0},
+        "width_m": {"$ref": "#/$defs/positive"},
+        "thickness_m": {"$ref": "#/$defs/positive"},
+        "area_m2": {"$ref": "#/$defs/positive"}
+      },
+      "additionalProperties": false
+    },
+    "reed_geometry": {
+      "type": "object",
+      "required": ["leaf_profile", "leaf_profile_method", "leaf_root_end", "inner_channel_radius_m", "outer_radius_m", "nominal_tip_gap_m", "effective_free_length_m", "effective_opening_m", "effective_window_width_m", "insertion_depth_m", "construction_note", "solids"],
+      "properties": {
+        "leaf_profile": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/leaf_point"}},
+        "leaf_profile_method": {"type": "string"},
+        "leaf_root_end": {"type": "string"},
+        "inner_channel_radius_m": {"$ref": "#/$defs/positive"},
+        "outer_radius_m": {"$ref": "#/$defs/positive"},
+        "nominal_tip_gap_m": {"$ref": "#/$defs/positive"},
+        "effective_free_length_m": {"$ref": "#/$defs/optional_length"},
+        "effective_opening_m": {"$ref": "#/$defs/optional_length"},
+        "effective_window_width_m": {"$ref": "#/$defs/optional_length"},
+        "insertion_depth_m": {"$ref": "#/$defs/optional_length"},
+        "construction_note": {"type": "string"},
+        "solids": {"type": "object"}
+      },
+      "additionalProperties": false
+    },
+    "bore": {
+      "type": "object",
+      "required": ["diameter_m", "length_m", "horn_plug_length_m", "reed_seat_diameter_m", "reed_seat_length_m", "method"],
+      "properties": {
+        "diameter_m": {"$ref": "#/$defs/positive"},
+        "length_m": {"$ref": "#/$defs/positive"},
+        "horn_plug_length_m": {"$ref": "#/$defs/positive"},
+        "reed_seat_diameter_m": {"$ref": "#/$defs/positive"},
+        "reed_seat_length_m": {"$ref": "#/$defs/positive"},
+        "method": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "hole": {
+      "type": "object",
+      "required": ["index", "z_from_bell_m", "diameter_m", "azimuth_deg", "axis_to_surface_m", "chimney_m", "cad_description"],
+      "properties": {
+        "index": {"type": "integer", "minimum": 0, "maximum": 8},
+        "z_from_bell_m": {"$ref": "#/$defs/positive"},
+        "diameter_m": {"$ref": "#/$defs/positive"},
+        "azimuth_deg": {"type": "number"},
+        "axis_to_surface_m": {"$ref": "#/$defs/positive"},
+        "chimney_m": {"$ref": "#/$defs/positive"},
+        "cad_description": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "horn_section": {
+      "type": "object", "required": ["s_m", "centre_m", "area_m2"],
+      "properties": {
+        "s_m": {"type": "number", "minimum": 0},
+        "centre_m": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+        "area_m2": {"$ref": "#/$defs/positive"}
+      },
+      "additionalProperties": false
+    },
+    "chanter_geometry": {
+      "type": "object",
+      "required": ["bore", "holes", "horn_sections", "horn_method", "assembly", "solids"],
+      "properties": {
+        "bore": {"$ref": "#/$defs/bore"},
+        "holes": {"type": "array", "minItems": 9, "maxItems": 9, "items": {"$ref": "#/$defs/hole"}},
+        "horn_sections": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/horn_section"}},
+        "horn_method": {"type": "string"},
+        "assembly": {
+          "type": "object", "required": ["horn_overlap_m", "residual_reed_seat_length_m", "reed_channel_acoustic_length_m", "note"],
+          "properties": {
+            "horn_overlap_m": {"$ref": "#/$defs/optional_length"},
+            "residual_reed_seat_length_m": {"$ref": "#/$defs/optional_length"},
+            "reed_channel_acoustic_length_m": {"$ref": "#/$defs/optional_length"},
+            "note": {"type": "string"}
+          },
+          "additionalProperties": false
+        },
+        "solids": {"type": "object"}
+      },
+      "additionalProperties": false
+    },
+    "note": {
+      "type": "object",
+      "required": ["id", "label", "intent", "octave", "hole_open", "frequency"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "label": {"type": "string"},
+        "intent": {"enum": ["preserve_reference", "preserve_intentional_custom_interval"]},
+        "octave": {"type": ["integer", "null"]},
+        "hole_open": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/hole_open"}]},
+        "frequency": {"$ref": "#/$defs/quantity"}
+      }
+    },
+    "observation": {
+      "type": "object",
+      "required": ["record_type", "schema_version", "id", "configuration_id", "variants", "source", "outcome", "reed_material", "pressure_category", "airflow_category", "loudness_category", "pressure", "airflow", "loudness", "notes", "parent_observation_id"],
+      "additionalProperties": false,
+      "properties": {
+        "record_type": {"const": "observation"},
+        "schema_version": {"const": 1},
+        "id": {"$ref": "#/$defs/id"},
+        "configuration_id": {"$ref": "#/$defs/id"},
+        "variants": {"type": "array", "minItems": 1, "maxItems": 2, "items": {"enum": ["round", "hex"]}},
+        "parent_observation_id": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/id"}]},
+        "source": {"type": "string"},
+        "outcome": {"type": "string"},
+        "reed_material": {"type": "string"},
+        "pressure_category": {"enum": [null, "very light", "light", "medium", "high", "very high"]},
+        "airflow_category": {"enum": [null, "low", "medium", "high"]},
+        "loudness_category": {"enum": [null, "very low", "low", "medium", "high", "very high"]},
+        "pressure": {"$ref": "#/$defs/quantity"},
+        "airflow": {"$ref": "#/$defs/quantity"},
+        "loudness": {"$ref": "#/$defs/quantity"},
+        "relative_to": {
+          "anyOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "required": ["observation_id", "matched_conditions", "airflow_ratio", "loudness_delta", "note_cents"],
+              "additionalProperties": false,
+              "properties": {
+                "observation_id": {"$ref": "#/$defs/id"},
+                "matched_conditions": {"type": "string"},
+                "airflow_ratio": {"$ref": "#/$defs/quantity"},
+                "loudness_delta": {"$ref": "#/$defs/quantity"},
+                "note_cents": {"type": "object", "additionalProperties": {"$ref": "#/$defs/quantity"}}
+              }
+            }
+          ]
+        },
+        "raw_note_sequence": {"type": "array", "items": {"type": "string"}},
+        "notes": {"type": "array", "items": {"$ref": "#/$defs/note"}},
+        "interpretation": {"type": "string"},
+        "setup": {
+          "type": "object",
+          "properties": {
+            "effective_clamp_length_m": {"$ref": "#/$defs/optional_length"},
+            "reed_insertion_depth_m": {"$ref": "#/$defs/optional_length"},
+            "horn_overlap_m": {"$ref": "#/$defs/optional_length"},
+            "print_settings": {"type": ["string", "null"]},
+            "loudness_distance_m": {"$ref": "#/$defs/optional_length"},
+            "loudness_weighting": {"type": ["string", "null"]}
+          },
+          "additionalProperties": false
+        },
+        "notes_about_evidence": {"type": "string"}
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": ["record_type", "schema_version", "id", "status", "configurations", "observation_file", "baseline_observation_id", "ordinal_scales", "excluded_predictors", "physics", "calibration", "future_objectives", "limitations"],
+      "properties": {
+        "record_type": {"const": "model"},
+        "schema_version": {"const": 1},
+        "id": {"$ref": "#/$defs/id"},
+        "status": {"enum": ["uncalibrated", "partially_calibrated", "calibrated_within_recorded_domain"]},
+        "configurations": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["id", "file", "sha256", "role"],
+            "properties": {
+              "id": {"$ref": "#/$defs/id"}, "file": {"type": "string"},
+              "sha256": {"$ref": "#/$defs/hash"}, "role": {"type": "string"}
+            },
+            "additionalProperties": false
+          }
+        },
+        "observation_file": {"type": "string"},
+        "baseline_observation_id": {"$ref": "#/$defs/id"},
+        "ordinal_scales": {"type": "object"},
+        "excluded_predictors": {"type": "array", "items": {"const": "temperature"}},
+        "geometry_findings": {"type": "array", "items": {"type": "string"}},
+        "geometry_verification": {"type": "object"},
+        "physics": {"type": "object"},
+        "calibration": {"type": "object"},
+        "future_objectives": {"type": "object"},
+        "limitations": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    },
+    "solver_input": {
+      "type": "object",
+      "required": ["record_type", "schema_version", "id", "variant", "hole_open", "assumptions", "air_density_kg_m3", "sound_speed_m_s", "young_modulus_pa", "reed_density_kg_m3", "free_length_m", "effective_pressure_area_m2", "opening_m", "window_width_m", "discharge_coefficient", "blowing_pressure_pa", "frequency_min_hz", "frequency_max_hz", "scan_step_hz", "root_tolerance_dimensionless", "excitation_pressure_pa", "maximum_radiation_ka", "reed_damping_ratio", "residual_reed_seat_length_m", "reed_channel_acoustic_length_m", "horn_overlap_m", "propagation_loss_per_m", "hole_loss_resistance_pa_s_m3", "radiation_end_correction_radius_ratio", "tone_hole_junction_correction_radius_ratio", "root_max_iterations"],
+      "additionalProperties": false,
+      "properties": {
+        "record_type": {"const": "solver_input"},
+        "schema_version": {"const": 1},
+        "id": {"$ref": "#/$defs/id"},
+        "variant": {"enum": ["round", "hex"]},
+        "hole_open": {"$ref": "#/$defs/hole_open"},
+        "assumptions": {"type": "object", "additionalProperties": {"type": "string", "pattern": "\\S"}},
+        "air_density_kg_m3": {"$ref": "#/$defs/positive"},
+        "sound_speed_m_s": {"$ref": "#/$defs/positive"},
+        "young_modulus_pa": {"$ref": "#/$defs/positive"},
+        "reed_density_kg_m3": {"$ref": "#/$defs/positive"},
+        "free_length_m": {"$ref": "#/$defs/positive"},
+        "effective_pressure_area_m2": {"$ref": "#/$defs/positive"},
+        "opening_m": {"$ref": "#/$defs/positive"},
+        "window_width_m": {"$ref": "#/$defs/positive"},
+        "discharge_coefficient": {"type": "number", "minimum": 1e-12, "maximum": 1},
+        "blowing_pressure_pa": {"$ref": "#/$defs/positive"},
+        "frequency_min_hz": {"type": "number", "minimum": 50},
+        "frequency_max_hz": {"$ref": "#/$defs/positive"},
+        "scan_step_hz": {"$ref": "#/$defs/positive"},
+        "root_tolerance_dimensionless": {"type": "number", "minimum": 1e-12, "maximum": 1e-4},
+        "excitation_pressure_pa": {"$ref": "#/$defs/positive"},
+        "maximum_radiation_ka": {"type": "number", "minimum": 1e-12, "maximum": 0.5},
+        "reed_damping_ratio": {"type": "number", "minimum": 0},
+        "residual_reed_seat_length_m": {"type": "number", "minimum": 0, "maximum": 0.04},
+        "reed_channel_acoustic_length_m": {"type": "number", "minimum": 0},
+        "horn_overlap_m": {"type": "number", "minimum": 0, "maximum": 0.015},
+        "propagation_loss_per_m": {"type": "number", "minimum": 0},
+        "hole_loss_resistance_pa_s_m3": {"type": "number", "minimum": 0},
+        "radiation_end_correction_radius_ratio": {"type": "number", "minimum": 0},
+        "tone_hole_junction_correction_radius_ratio": {"type": "number", "minimum": 0},
+        "root_max_iterations": {"type": "integer", "minimum": 1, "maximum": 200}
+      }
+    },
+    "complex": {
+      "type": "object", "required": ["real", "imag"], "additionalProperties": false,
+      "properties": {"real": {"type": "number"}, "imag": {"type": "number"}}
+    },
+    "mode": {
+      "type": "object",
+      "required": ["converged", "iterations", "normalized_residual", "characteristic", "frequency_hz", "growth_rate_per_s", "complex_frequency_s_per_s", "maximum_outlet_complex_ka", "branch_validity", "attempt_status", "accepted_in_band", "linear_growth_indicator", "bore_impedance_at_real_frequency_pa_s_m3"],
+      "properties": {
+        "converged": {"const": true},
+        "iterations": {"type": "integer", "minimum": 0},
+        "normalized_residual": {"type": "number", "minimum": 0},
+        "characteristic": {"$ref": "#/$defs/complex"},
+        "frequency_hz": {"$ref": "#/$defs/positive"},
+        "growth_rate_per_s": {"type": "number"},
+        "complex_frequency_s_per_s": {"$ref": "#/$defs/complex"},
+        "maximum_outlet_complex_ka": {"type": "number", "minimum": 0},
+        "branch_validity": {"type": "string"},
+        "attempt_status": {"const": "accepted_mode"},
+        "accepted_in_band": {"const": true},
+        "linear_growth_indicator": {"enum": ["growing", "decaying", "near-neutral"]},
+        "bore_impedance_at_real_frequency_pa_s_m3": {"$ref": "#/$defs/complex"}
+      }
+    },
+    "scan_sample": {
+      "type": "object",
+      "required": ["frequency_hz", "input_impedance_pa_s_m3", "impedance_magnitude_pa_s_m3", "radiated_power_w", "radiated_power_w_per_pa2", "outlets"],
+      "properties": {
+        "frequency_hz": {"$ref": "#/$defs/positive"},
+        "input_impedance_pa_s_m3": {"$ref": "#/$defs/complex"},
+        "impedance_magnitude_pa_s_m3": {"type": "number", "minimum": 0},
+        "radiated_power_w": {"type": "number", "minimum": 0},
+        "radiated_power_w_per_pa2": {"type": "number", "minimum": 0},
+        "outlets": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["outlet", "volume_flow_m3_s", "power_w"],
+            "properties": {
+              "outlet": {"type": "string"},
+              "volume_flow_m3_s": {"$ref": "#/$defs/complex"},
+              "power_w": {"type": "number", "minimum": 0}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "solver_result": {
+      "type": "object",
+      "required": ["record_type", "schema_version", "id", "configuration_id", "model_revision", "input_id", "variant", "status", "inputs", "results", "limitations"],
+      "additionalProperties": false,
+      "properties": {
+        "record_type": {"const": "solver_result"}, "schema_version": {"const": 1},
+        "id": {"$ref": "#/$defs/id"}, "configuration_id": {"$ref": "#/$defs/id"},
+        "model_revision": {"$ref": "#/$defs/id"}, "input_id": {"$ref": "#/$defs/id"},
+        "variant": {"enum": ["round", "hex"]}, "status": {"const": "uncalibrated"},
+        "inputs": {"$ref": "#/$defs/solver_input"},
+        "results": {
+          "type": "object",
+          "required": ["numerical_status", "time_convention", "reference_component_ids", "reed", "equilibrium", "assembly", "validity", "radiation_normalization", "bore_scan", "bore_resonance_scan_peaks", "coupled_linearized_modes", "root_search"],
+          "properties": {
+            "numerical_status": {"enum": ["converged_modes_found", "no_converged_in_band_modes"]},
+            "time_convention": {"type": "string"},
+            "reference_component_ids": {
+              "type": "object", "required": ["reed", "chanter"],
+              "properties": {"reed": {"$ref": "#/$defs/id"}, "chanter": {"$ref": "#/$defs/id"}},
+              "additionalProperties": false
+            },
+            "reed": {"type": "object"},
+            "equilibrium": {"type": "object"},
+            "assembly": {"type": "object"},
+            "validity": {"type": "object"},
+            "radiation_normalization": {"type": "object"},
+            "bore_scan": {"type": "array", "minItems": 5, "items": {"$ref": "#/$defs/scan_sample"}},
+            "bore_resonance_scan_peaks": {"type": "array", "items": {"$ref": "#/$defs/scan_sample"}},
+            "coupled_linearized_modes": {"type": "array", "items": {"$ref": "#/$defs/mode"}},
+            "root_search": {
+              "type": "object",
+              "required": ["attempts", "attempt_count", "converged_attempt_count", "complete_mode_enumeration", "seed_policy", "growth_search_bound_per_s"],
+              "properties": {
+                "attempts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object", "required": ["converged", "iterations", "attempt_status", "seed_frequency_hz", "seed_growth_rate_per_s"],
+                    "properties": {
+                      "converged": {"type": "boolean"},
+                      "iterations": {"type": "integer", "minimum": 0},
+                      "attempt_status": {"enum": ["failed", "accepted_mode", "duplicate_mode", "converged_outside_band"]},
+                      "seed_frequency_hz": {"type": "number"},
+                      "seed_growth_rate_per_s": {"type": "number"},
+                      "reason": {"type": "string"}
+                    }
+                  }
+                },
+                "attempt_count": {"type": "integer", "minimum": 0},
+                "converged_attempt_count": {"type": "integer", "minimum": 0},
+                "complete_mode_enumeration": {"const": false},
+                "seed_policy": {"type": "string"},
+                "growth_search_bound_per_s": {"$ref": "#/$defs/positive"}
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "limitations": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+      }
+    }
+  }
+}

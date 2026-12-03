@@ -1,19 +1,91 @@
 # Burdon drones
 
-[Burdon.FCStd](Burdon.FCStd) contains two single-voice D2 drone layouts: the compact folded Burdon and a straight, shoulder-resting hexagonal pipe. Both use the document's **`VarSet`** for the acoustic channel length, bore, reed seat and bag-socket interface. The matching reed is [burdon_reed_D](../burdon_reed_D/README.md).
+[Burdon.FCStd](Burdon.FCStd) contains two single-voice D2 drone layouts: the compact folded Burdon and a straight, shoulder-resting hexagonal pipe. Both use the document's **`VarSet`** for the inlet bore, reed seat and bag-socket interface. The folded drone has its own length and outlet-bore parameters. The matching reed is [burdon_reed_D](../burdon_reed_D/README.md).
 
 ## Shared dimensions
 
 | Parameter in `VarSet` | Value | Meaning |
 |---|---:|---|
-| `channel_len` | 768.4 mm | Folded centreline length; straight pipe's nominal reed-seat-face to outlet distance |
-| `bore_d` | 8 mm | Main round bore |
+| `channel_len` | 768.4 mm | Straight pipe's nominal reed-seat-face to outlet distance |
+| `bore_d` | 8 mm | Folded inlet bore and straight pipe's constant round bore |
 | `reed_seat_d` / `reed_seat_depth` | 10 / 15 mm | Reed seat, followed by a 45-degree transition to the bore |
 | `socket_bore_r` | 10.2 mm | Matches the original [BagPipeSocket](../bagpipe_socket/BagPipeSocket.FCStd), not the enlarged D28 socket |
 | `fit_clearance` | 0.15 mm | Radial socket clearance: plug diameter is 20.1 mm |
 | `spigot_len` | 50 mm | Plug insertion into the bag socket |
 
 These are geometric/acoustic starting parameters, not a guarantee of matching playing pitch. The calibrated folded-Burdon estimate is described with the reed. The straight layout has different bends, an outlet and a wider tuning-slide gap; it needs a physical airtightness and playing test.
+
+## Folded musette drone
+
+The single-voice folded channel is **876.096 mm** long from the reed-seat face to the open outlet.
+Its main bore increases linearly in diameter with centreline distance, from **8 mm immediately
+after the reed-seat transition to 10 mm at the outlet**. The Ø10 × 15 mm reed seat and its
+1 mm-long 45-degree transition retain the existing reed interface. The inserted reed tail
+provides the first 15 mm of Ø8 airway; the acoustic model treats the first 16 mm as Ø8.
+The taper continues through both spiral levels, the tangent-matched descending ramp and
+the outlet bend, without a step between the levels.
+
+| Folded parameter in `VarSet` | Value | Meaning |
+|---|---:|---|
+| `folded_channel_len` | 876.096 mm | Folded centreline length only |
+| `bore_end_d` | 10 mm | Open outlet bore, excluding its edge chamfer |
+| `folded_reference_len` | 768.4 mm | Cylindrical acoustic reference, independent of straight length edits |
+
+The taper's length compensates its effect on the existing reed model's predicted pitch.
+The reference setup is a **0.6 mm tongue, 26 mm free length and mid-travel tuning plug**.
+With the model's empirical offset, the matched estimate is approximately **69.857 Hz**;
+it is not an independent retuning to nominal D2. The calculation includes reed compliance
+and the outlet end correction appropriate to the 10 mm opening. Frequency matching and
+model refinement must each remain within 0.1 cent.
+
+The model is lossless and does not predict pressure-dependent reed behaviour.
+Length cannot independently preserve air friction, acoustic compliance and inertance.
+For this diameter profile, the channel's air volume is approximately 1.44 times the
+cylindrical reference, and its distributed inertance approximately 0.92 times the reference.
+These geometric estimates exclude the reed chamber; they are not predictions of playing
+pressure or pressure sensitivity.
+
+The disc is **101.2 mm in diameter and 23.6 mm thick**, with the unchanged **Ø20.1 × 50 mm**
+socket spigot. It prints disc-down, spigot-up, with a total height of 73.6 mm, within a
+250 × 210 mm bed. Turn spacing is sized for the 10 mm bore and 1.2 mm channel walls.
+The validated minimum separation between channel surfaces is 1.504 mm. Sampled
+main-bore radii agree with the linear taper within 0.001 mm, and the ruled ramp's
+centreline approximation differs by less than 0.001 mm in total length.
+Print the rigid body airtight in PETG with the same 5% gyroid profile used for the
+reference hardware. Preview internal crowns and the outlet bend for bridging; keep
+support material out of the airway.
+
+[burdon_gen.py](burdon_gen.py) builds the folded part and is embedded as
+`generator (burdon_gen.py)`. Run from this directory:
+
+```bash
+# Solve compensation, build/check, export the folded STL and save Burdon.FCStd
+flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/burdon_gen.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
+
+# Rebuild in memory and validate the saved folded geometry without saving
+FOLDED_ACTION=check flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/burdon_gen.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
+
+# Validate and export only the folded STL
+FOLDED_ACTION=export flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/burdon_gen.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
+
+# Include the constant-bore acoustic limiting case
+FOLDED_ACTION=test flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/burdon_gen.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
+```
+
+The binary `burdon (Meshed).stl` uses 0.025 mm linear and 2-degree angular mesh deflection,
+Relative=False, and preserves print orientation. The folded build does not rebuild or
+export the straight pipe. Save and close the document in the GUI before a headless build,
+then reopen the saved document.
+
+### Hardware comparison
+
+Use the same reed, tongue, ligature, tuning-plug setting, material and airtight print
+profile for both hardware measurements. At comparable air temperature, record pitch
+at low, normal and high playing pressures, using a pressure gauge where possible.
+Compare the pitch-versus-pressure change, not only the pitch at one pressure.
+Check leakage, starting pressure and choking as well. Set final playing pitch with
+the existing reed controls after this comparison; model matching alone does not
+establish the printed instrument's pitch or improved pressure stability.
 
 ## Straight pipe
 
@@ -26,7 +98,7 @@ The bag socket and reed are at the lower end; the open outlet points upwards. Th
 
 Neither assembly exceeds 600 mm. At the nominal 20 mm shoulder separation the complete pipe is 768.4 mm long, excluding the reed. The male tube extends 70 mm beyond the lower body's shoulder; engagement is 50 mm nominally and at least 30 mm over the **0–40 mm working pull**. It can be pulled completely apart for transport.
 
-The tuning tube has an 8 mm bore and 12 mm outside diameter. Two 35 mm TPU sections, fitted end-to-end, line the full 70 mm depth of the upper receiving bore. Their free ID is Ø11.7 mm, giving 0.15 mm radial squeeze on the Ø12 mm tube; the body bore is enlarged to Ø16.3 mm for the liners. Each section has a 45-degree internal entry bevel, 1 mm axially and radially, only on the plug-entry end. This replaces PTFE/hemp wrapping at the tuning slide. Insertion torque, airtightness and resistance to slipping must be physically tested. There is no retaining stop: do not exceed the 40 mm working pull while playing.
+The tuning tube has an 8 mm bore and 12 mm outside diameter. Two 35 mm TPU sections, fitted end-to-end, line the full 70 mm depth of the upper receiving bore. Their free ID is Ø11.8 mm, giving 0.10 mm radial squeeze on the Ø12 mm tube; the body bore is enlarged to Ø16.3 mm for the liners. Each section has a 45-degree internal entry bevel, 1 mm axially and radially, only on the plug-entry end. This replaces PTFE/hemp wrapping at the tuning slide. Insertion torque, airtightness and resistance to slipping must be physically tested. There is no retaining stop: do not exceed the 40 mm working pull while playing.
 
 ### Whole pipe sections and joint rails
 
@@ -35,15 +107,15 @@ Each body consists of two whole-tube print sections. Their transverse joint has 
 - The overlapping joint carries **two male hexagonal rails**, 2.4 mm across flats, and matching recessed channels, 2.6 mm across flats. Their centers were moved outward from ±9 mm to ±10.9 mm to clear the enlarged seal pockets; rail profile and fit are unchanged.
 - The clearance is **0.2 mm total across flats**, or **0.1 mm normal to each mating face**.
 - The rails align the section ends but are not part of the airtight seal or the detachable tuning joint. The longitudinal body seams are assembled without glue.
-- The round plug and tuning tube are each printed in one piece, upright. Their Ø12 mm stems enter 20 mm into the lower body. Separate TPU liners span each full socket depth; the body bores are Ø16.2 mm and the free liner IDs are Ø11.7 mm.
+- The round plug and tuning tube are each printed in one piece, upright. Their Ø12 mm stems enter 20 mm into the lower body. Separate TPU liners span each full socket depth; the body bores are Ø16.2 mm and the free liner IDs are Ø11.8 mm.
 
 ### Round seam-sealing connectors
 
-Each body assembly contains one **full-round Ø12 mm outside / Ø8 mm inside × 60 mm long connector**. Two 30 mm TPU sections, fitted end-to-end, line the connector's full 60 mm pocket, which is enlarged from Ø12.2 to Ø16.2 mm. Their free ID is Ø11.7 mm, providing 0.15 mm radial squeeze on the connector. The connector extends at least **20 mm beyond each staggered seam** and bridges small end-face gaps without narrowing the acoustic bore or changing the assembled length.
+Each body assembly contains one **full-round Ø12 mm outside / Ø8 mm inside × 60 mm long connector**. Two 30 mm TPU sections, fitted end-to-end, line the connector's full 60 mm pocket, which is enlarged from Ø12.2 to Ø16.2 mm. Their free ID is Ø11.8 mm, providing 0.10 mm radial squeeze on the connector. The connector extends at least **20 mm beyond each staggered seam** and bridges small end-face gaps without narrowing the acoustic bore or changing the assembled length.
 
 The two connectors and their four matching liner sections print upright. `connector_depth` sets the connector overlap beyond each seam; its length is `seam_stagger + 2 * connector_depth`. The liners seal around the connector; the 2.4 mm rails remain for alignment and are not lined. Each additional staggered seam pair generated for a longer pipe receives its own connector and two liner sections.
 
-The two connector-liner sections replace adhesive at the transverse body seams. Press them into the pocket end-to-end, then fit the connector into their Ø11.7 mm free ID. No glue is used at the section joints. The Ø8 mm acoustic bore remains unchanged.
+The two connector-liner sections replace adhesive at the transverse body seams. Press them into the pocket end-to-end, then fit the connector into their Ø11.8 mm free ID. No glue is used at the section joints. The Ø8 mm acoustic bore remains unchanged.
 
 The liners require the enlarged-pocket body sections; they do not fit the original Ø12.2 mm pockets. Use the matching whole-section STLs and reload them in any existing slicer project.
 
@@ -66,13 +138,13 @@ Print the rigid parts in PETG and the eight Burdon seal sections in flexible TPU
 2. Fit the 20 mm plug-stem and tuning-tube-stem liners in the lower body's sockets, then press in the rigid inserts to their shoulders. No glue is used.
 3. Fit the two 35 mm TPU sections end-to-end in the upper tuning socket. Slide the upper assembly over the tuning tube; start with **20 mm between the body shoulders**, giving 50 mm engagement. Do not add PTFE/hemp wrapping or grease until the TPU fit has been tested.
 4. Fit the existing D reed into the unchanged Ø10 seat with its usual sealing wrap. Follow the [reed setup](../burdon_reed_D/README.md), then tune under playing pressure. Pulling the pipe slide out generally lowers pitch; the reed's tuning plug and ligature remain available.
-5. Press the separate full-length liner into the standard bag socket (see [bagpipe_socket](../bagpipe_socket/README.md)), then insert the Ø20.1 bag spigot. The socket liner is 86 mm long, with a Ø19.8 mm free ID.
+5. Press the separate full-length liner into the standard bag socket (see [bagpipe_socket](../bagpipe_socket/README.md)), then insert the Ø20.1 bag spigot. The socket liner is 86 mm long, with a Ø19.9 mm free ID.
 
 ## Model and scripts
 
 [burdon_standard.py](burdon_standard.py) builds the straight pipe as native Part prisms, cylinders, a cone, clipping boxes and booleans. Geometry is expression-driven by `StraightParameters`, whose shared dimensions reference `VarSet`. `StraightParts` holds the sections, inserts and separate liners; `StraightAssembled` shows their playing positions, and the two `StraightPrint…` groups hold their print orientations. The script is also embedded as `generator (burdon_standard.py)`.
 
-Changing the shared bore, length or seal parameters updates the straight geometry on recompute. Run **build** to regenerate section counts/plate layouts and synchronise the folded Burdon from the same `VarSet`, then export again. The folded generator remains embedded as `generator (burdon_gen.py)` and is unchanged by the straight seal design. Its mesh is not regenerated by the straight-pipe exporter.
+Changing the shared inlet bore, straight length or seal parameters updates the straight geometry on recompute. Run **build** to regenerate section counts/plate layouts, then export again. Folded synchronisation uses `folded_channel_len`, not the straight `channel_len`; editing straight length does not resize the folded channel. Shared inlet-bore or interface edits also require a folded build to solve compensation and export its mesh. The straight-pipe exporter does not regenerate the folded mesh.
 
 Close the document in the GUI before a headless build, or save your edits and reload it afterwards; the build saves the document on disk. If a headless rebuild opens with an empty view, show `StraightAssembled` and its links in the tree.
 
@@ -96,4 +168,4 @@ Checks cover solid validity, unobstructed bore, TPU interference, glue-free asse
 
 ## Slicer projects
 
-[burdon (Meshed).3mf](burdon%20%28Meshed%29.3mf) and [burdon-straight.3mf](burdon-straight.3mf) contain their own geometry and print settings. They are snapshots, not regenerated by the exporter. Reload the current straight STLs, including all eight TPU seal sections, before slicing.
+[burdon (Meshed).3mf](burdon%20%28Meshed%29.3mf) and [burdon-straight.3mf](burdon-straight.3mf) contain their own geometry and print settings. They are snapshots, not regenerated by the exporters. Reload `burdon (Meshed).stl` into the folded project before slicing the tapered drone. Reload the current straight STLs, including all eight TPU seal sections, before slicing the straight pipe.

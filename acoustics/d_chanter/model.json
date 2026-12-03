@@ -1,0 +1,96 @@
+{
+  "record_type": "model",
+  "schema_version": 1,
+  "id": "d-chanter-model-001",
+  "status": "uncalibrated",
+  "configurations": [
+    {
+      "id": "d-chanter-reference-001",
+      "file": "reference.json",
+      "sha256": "aff7ac6a3ae9a4d6fa5951a83ad7d17a3a03c54ecb56158d6d1b18ed432c54e7",
+      "role": "immutable_successful_reference"
+    }
+  ],
+  "observation_file": "observations.jsonl",
+  "baseline_observation_id": "playing-report-001",
+  "ordinal_scales": {
+    "pressure": ["very light", "light", "medium", "high", "very high"],
+    "airflow": ["low", "medium", "high"],
+    "loudness": ["very low", "low", "medium", "high", "very high"],
+    "semantics": "Order only. No numeric physical values or equal spacing."
+  },
+  "excluded_predictors": ["temperature"],
+  "geometry_findings": [
+    "The fingered bore is cylindrical, not the taper of the outer body.",
+    "Reed d_inner and d_outer are radii, despite their names.",
+    "Leaf root thickness is actual fixed sketch geometry; leaf_start_thickness is not expression-linked to Sketch010.",
+    "Horn acoustic propagation uses the sampled centreline, not horn_len or exploded display placements.",
+    "Chimney acoustic length is from bore wall to exterior, not from bore axis.",
+    "Hex hole 3 chimney is 0.068 mm shorter; keep separate variant geometries."
+  ],
+  "geometry_verification": {
+    "method": "existing read-only chanter_hex_check.py plus saved geometry capture",
+    "result": "passed",
+    "shared_dimension_tolerance_mm": 0.001,
+    "chimney_difference_tolerance_mm": 0.1,
+    "scope": "CAD agreement only, not acoustic tuning validation"
+  },
+  "physics": {
+    "approach": "frequency-domain plane-wave network plus tapered single-leaf cantilever and linearized Bernoulli inflow",
+    "bore": "cylindrical transfer matrices with explicit loss assumptions",
+    "horn": "piecewise area-equivalent inner sections on captured polyline centreline",
+    "holes": "open radiating or closed capped branches with wall chimney lengths",
+    "reed": "tip-load tapered beam compliance and effective modal mass from static shape",
+    "coupling": "pressure-dependent opening about quasi-static equilibrium; linearized flow and mechanical admittance",
+    "output_interpretation": "Resonances and linearized modes are hypotheses, not measured playing pitch. Quasi-static flow is not oscillating mean consumption. Small-signal radiation is normalized, not absolute loudness.",
+    "air_constants": "Explicit fixed assumed density/sound speed in solver inputs; no temperature field or fitted temperature dependency."
+  },
+  "calibration": {
+    "status": "uncalibrated",
+    "data_observation_ids": [],
+    "coefficients": [
+      {"name": "PETG_modulus_pa", "value": null, "evidence": "unknown", "constrained_by": "effective clamp and reed mechanical response"},
+      {"name": "PETG_density_kg_m3", "value": null, "evidence": "unknown", "constrained_by": "printed leaf mass/volume"},
+      {"name": "reed_damping_ratio", "value": null, "evidence": "unknown", "constrained_by": "reed response/decay and onset pressure"},
+      {"name": "effective_free_length_m", "value": null, "evidence": "unknown", "constrained_by": "assembled clamp and mechanical response"},
+      {"name": "effective_opening_m", "value": null, "evidence": "unknown", "constrained_by": "assembled opening and pressure/flow"},
+      {"name": "discharge_coefficient", "value": null, "evidence": "unknown", "constrained_by": "paired pressure/flow measurements"},
+      {"name": "acoustic_loss", "value": null, "evidence": "unknown", "constrained_by": "resonance widths and stable note responses"},
+      {"name": "oscillation_amplitude", "value": null, "evidence": "unknown", "constrained_by": "sound level and nonlinear playing measurements"}
+    ],
+    "identifiability": "A single qualitative successful setup cannot uniquely determine mechanics, losses, tuning, airflow or loudness response. Fit only quantities constrained by new evidence; keep other assumptions visible.",
+    "revision_policy": "Create a new model revision for new fitted coefficients; never rewrite original observations or the reference to match predictions."
+  },
+  "future_objectives": {
+    "perform_now": false,
+    "tuning": {
+      "authority": "note-specific measured reference, including intentional B/H-between",
+      "reference_observation_id": "playing-report-001",
+      "tolerance_cents": null,
+      "frequency_targets_available": false,
+      "equation": "delta_cents = 1200 * log2(candidate_hz / reference_hz)"
+    },
+    "airflow": {
+      "target_ratio": 0.67,
+      "ratio_tolerance": null,
+      "operating_conditions": "matched fingering, reed setup and playing-pressure condition",
+      "baseline_physical_flow_available": false,
+      "interpretation": "future approximate 33 percent reduction objective, not measured medium=1 flow"
+    },
+    "loudness": {
+      "direction": "lower",
+      "target_reduction_db": null,
+      "conditions": "matched playing conditions, recording distance and level metric",
+      "baseline_physical_level_available": false
+    }
+  },
+  "limitations": [
+    "No note frequencies, octaves or fingerings have been measured or assigned.",
+    "CAD hole labels do not supersede the intentional played B/H-between interval.",
+    "Unknown effective clamping, opening, pressure and insertion geometry prevent unique calibration.",
+    "No claim of exact tuning or 33 percent airflow reduction is possible from this baseline report.",
+    "Plane-wave, area-equivalent horn and linearized reed approximations have limited validity.",
+    "No nonlinear limit-cycle amplitude, actual mean playing airflow or absolute sound level is predicted.",
+    "Demonstration inputs and predictions are assumptions, never additional playing observations."
+  ]
+}

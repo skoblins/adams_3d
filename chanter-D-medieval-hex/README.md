@@ -2,6 +2,8 @@
 
 Sibling of [chanter-D-medieval](../chanter-D-medieval/README.md) with a hexagonal body that prints **lying on its back** without supports, either in two parts or as one piece. The acoustic design is unchanged: bore, reed seat, all nine holes (size, position and chimney length), plug and socket lengths and diameters, split height and the horn are identical to the original, which stays untouched.
 
+The successful PETG reed setup, separate round/hex acoustic geometry and experimental reed-bore model are recorded in the [D-chanter acoustic reference](../acoustics/d_chanter/README.md).
+
 ## What changed
 
 | Part | Original | Hex version |

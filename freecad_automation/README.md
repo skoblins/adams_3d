@@ -1,5 +1,7 @@
 # freecad_automation — quick ref
 
+The current saved D-chanter reed setup and generation context are preserved in the [D-chanter acoustic reference](../acoustics/d_chanter/README.md), independently of sweep candidates.
+
 Parametric STL export from `stroik/stroik1-D-leaf_PLA_flexi-sealing.FCStd`.
 
 FreeCAD project has two bodies:

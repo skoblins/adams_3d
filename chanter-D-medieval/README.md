@@ -2,6 +2,8 @@
 
 Printed medieval bagpipe chanter in D: a conical, fingered pipe with nine holes, a reed socket and a plug into the bag stock at the top, and a bent, twisted oval horn at the bottom. FreeCAD port of [stroik/pipe.scad](../stroik/pipe.scad) (with [libraries/reed/pipe.scad](../libraries/reed/pipe.scad)), parametrised the same way.
 
+The successful PETG reed setup, saved acoustic geometry and experimental reed-bore model are recorded in the [D-chanter acoustic reference](../acoustics/d_chanter/README.md).
+
 ## Parts (`*(Meshed).stl`, already in print orientation)
 
 | Part | Print | Notes |

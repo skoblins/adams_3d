@@ -30,8 +30,8 @@ def configure(doc):
     vs = doc.VarSet
     for args in (
         ("seal_bore_growth", "Length", 2.0, "Flexible seal", "Radial increase in the standard socket entry bore."),
-        ("seal_radial_interference", "Length", 0.15, "Flexible seal", "Radial squeeze against the Burdon spigot."),
-        ("seal_insert_d", "Length", 20.1, "Flexible seal", "Outside diameter of the matching Burdon spigot."),
+        ("seal_radial_interference", "Length", 0.0, "Flexible seal", "Radial squeeze against the spigot."),
+        ("seal_insert_d", "Length", 20.0, "Flexible seal", "Outside diameter of the matching spigot."),
         ("seal_infill_pct", "Float", 5.0, "Flexible seal", "Recommended flexible-filament infill percentage."),
         ("seal_bevel", "Length", 1.0, "Flexible seal", "45-degree internal entry bevel depth and radial expansion."),
         ("seal_inner_d", "Length", 0.0, "Flexible seal", "Derived free diameter of the TPU liner."),
@@ -101,8 +101,8 @@ def validate(doc):
     bore_r = vs.r_in.Value + vs.eps_loose.Value + vs.seal_bore_growth.Value
     liner_r = vs.seal_insert_d.Value/2 - vs.seal_radial_interference.Value
     require(vs.seal_bore_growth.Value > 0, "Standard socket seal bore growth must be positive.")
-    require(0 < vs.seal_radial_interference.Value < vs.seal_insert_d.Value/2,
-            "Standard socket seal interference leaves no opening.")
+    require(0 <= vs.seal_radial_interference.Value < vs.seal_insert_d.Value/2,
+            "Standard socket seal interference must be non-negative and leave an opening.")
     require(abs(vs.seal_bevel.Value-1.0) < 1e-8,
             "Standard socket seal bevel must be 1 mm axial and radial for 45 degrees.")
     require(abs(vs.seal_inner_d.Value -
@@ -128,7 +128,11 @@ def validate(doc):
     body = doc.Body.Shape
     require(body.common(liner).Volume < 1e-6, "TPU liner overlaps the socket wall.")
     spigot = Part.makeCylinder(vs.seal_insert_d.Value/2, 50, App.Vector(0, 0, 0))
-    require(liner.common(spigot).Volume > 1e-3, "The model does not represent radial TPU compression.")
+    overlap = liner.common(spigot).Volume
+    if vs.seal_radial_interference.Value == 0:
+        require(overlap < 1e-6, "The zero-interference seal overlaps the spigot.")
+    else:
+        require(overlap > 1e-3, "The model does not represent radial TPU compression.")
     require(abs(liner.BoundBox.ZLength-vs.l_in.Value) < 1e-8,
             "TPU liner does not span the full socket length.")
     bad = [obj.Name for obj in doc.Objects if {"Error", "Invalid"} & set(obj.State)]

@@ -1,7 +1,8 @@
 """Build/check/export the straight drone alongside the folded Burdon.
 
 Run using freecadcmd; BURDON_ACTION selects build (default), check, test or export.
-The existing VarSet is the shared source of bore, length and reed-seat dimensions.
+VarSet supplies shared inlet/seat dimensions and the straight length;
+folded_channel_len independently controls the folded drone.
 """
 import ast
 import json
@@ -67,7 +68,7 @@ def make_parameters(doc):
         ("slide_pull", "Length", 20.0, "Tuning", "Current shoulder separation; adjust 0 to slide_max."),
         ("slide_max", "Length", 40.0, "Tuning", "Maximum working pull, preserving 30 mm engagement."),
         ("seal_radial_growth", "Length", 2.0, "Seals", "Radial increase in each receiving bore for its separate TPU liner."),
-        ("seal_radial_interference", "Length", 0.15, "Seals", "Radial compression of the free liner ID against an inserted part."),
+        ("seal_radial_interference", "Length", 0.10, "Seals", "Radial compression of the free liner ID against an inserted part."),
         ("seal_infill_pct", "Float", 5.0, "Seals", "Recommended TPU infill percentage; set in the slicer."),
         ("seal_bevel", "Length", 1.0, "Seals", "45-degree internal entry bevel depth and radial expansion."),
         ("max_print_length", "Length", 230.0, "Limits", "Target maximum axial print-part length."),
@@ -461,7 +462,9 @@ def folded_namespace(doc):
 def sync_folded(doc):
     ns = folded_namespace(doc)
     defaults = ns["P"]
-    current = {key: length(getattr(doc.VarSet, key)) for key in defaults}
+    current = {key: length(getattr(doc.VarSet, "folded_channel_len"
+                                  if key == "channel_len" and "folded_channel_len" in doc.VarSet.PropertiesList
+                                  else key)) for key in defaults}
     current["turns"] = int(current["turns"])
     obj = doc.Burdon
     saved = json.loads(obj.SharedBuildParameters) if "SharedBuildParameters" in obj.PropertiesList else defaults
@@ -628,9 +631,12 @@ def check(doc):
     doc.recompute()
     require("SharedBuildParameters" in doc.Burdon.PropertiesList, "Run build before checking the straight drone.")
     for key, value in json.loads(doc.Burdon.SharedBuildParameters).items():
-        require(abs(length(getattr(doc.VarSet, key))-value) < 1e-8,
+        prop = ("folded_channel_len" if key == "channel_len" and
+                "folded_channel_len" in doc.VarSet.PropertiesList else key)
+        require(abs(length(getattr(doc.VarSet, prop))-value) < 1e-8,
                 f"Shared parameter {key} has changed: run build to synchronise the folded Burdon.")
-    require(abs(doc.ChannelSpine.Shape.Length-length(doc.VarSet.channel_len)) < 1e-4,
+    folded_length = getattr(doc.VarSet, "folded_channel_len", doc.VarSet.channel_len)
+    require(abs(doc.ChannelSpine.Shape.Length-length(folded_length)) < 1e-4,
             "Folded centreline does not match the shared length.")
     for obj in doc.Objects:
         if obj.Name.startswith(PREFIX):
@@ -823,6 +829,7 @@ def regression_test(doc):
     old_length = length(doc.VarSet.channel_len)
     old_bore = length(doc.VarSet.bore_d)
     old_volume = doc.Burdon.Shape.Volume
+    old_folded_length = doc.ChannelSpine.Shape.Length
     doc.VarSet.channel_len = old_length+4
     doc.VarSet.bore_d = old_bore+0.2
     doc.StraightParameters.rail_clearance = 0.24
@@ -833,6 +840,9 @@ def regression_test(doc):
             "Shared length edit did not propagate through native expressions.")
     build(doc)
     check(doc)
+    if "folded_channel_len" in doc.VarSet.PropertiesList:
+        require(abs(doc.ChannelSpine.Shape.Length-old_folded_length) < 1e-4,
+                "Straight length edit changed the independent folded length.")
     require(abs(doc.Burdon.Shape.Volume-old_volume) > 0.01, "Shared edits did not rebuild the folded Burdon.")
     for prop, invalid, expected in (
         ("slide_pull", scalar(doc, "slide_max")+1, "Tuning pull"),

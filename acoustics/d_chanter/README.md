@@ -1,0 +1,196 @@
+# D-chanter acoustic reference
+
+An immutable reference for the successful PETG reed with the [round D-chanter](../../chanter-D-medieval/README.md) and [hex D-chanter](../../chanter-D-medieval-hex/README.md), plus an experimental, **uncalibrated** numerical reed-bore model. This is a hypothesis generator and an accumulating evidence dataset, not a certified tuning or consumption predictor.
+
+## Reference and evidence
+
+| File | Purpose |
+|---|---|
+| [reference.json](reference.json) | Saved VarSets, units, expressions, sketch construction, actual acoustic geometry and source hashes; configuration `d-chanter-reference-001` |
+| [observations.jsonl](observations.jsonl) | One initial user report shared by both variants; append independent subsequent reports |
+| [model.json](model.json) | Model revision, configuration manifest, calibration status, assumptions, unknowns and future objectives |
+| [schema.json](schema.json) | Versioned JSON Schema for configurations, observations and numerical records |
+| [capture.py](capture.py) | Read-only headless CAD snapshot and comparison |
+| [data.py](data.py) | Schema, physical/evidence and reference-link validation; locked report append |
+| [solver.py](solver.py) | Experimental frequency-domain coupled reed-bore calculation |
+| [demo_inputs.json](demo_inputs.json) / [demo_results.json](demo_results.json) | Explicit-assumption round/hex examples and a material-stiffness sensitivity case; not playing evidence |
+
+The recorded successful setup has **light pressure, medium airflow, high loudness and a PETG reed**. Its reported sequence is C, D, E, F/F#, G, A, B/H, C, D. **B/H-between is an intentional traditional interval**, neither an error nor a prescribed equal-tempered midpoint. It must be preserved. The raw sequence is retained; F and F# have separate target entries. Repeated C/D entries have distinct IDs without assumed octave numbers.
+
+No physical pressure, airflow, sound level, note frequency, fingering or octave was supplied. Numeric values and effective assembly dimensions remain `null`; CAD note labels are not tuning measurements. The initial shared report is not counted as two independent trials.
+
+Ordinal scales carry **order only**, not physical values or equal spacing:
+
+- Pressure: very light, light, medium, high, very high.
+- Airflow: low, medium, high.
+- Loudness: very low, low, medium, high, very high.
+
+Temperature is excluded from observations and calibration predictors. Numerical air density and sound speed are explicit fixed assumptions.
+
+## Geometry authority
+
+The reference is captured from saved [stroik.FCStd](../../stroik/stroik.FCStd), [chanter-D-medieval.FCStd](../../chanter-D-medieval/chanter-D-medieval.FCStd) and [chanter-D-medieval-hex.FCStd](../../chanter-D-medieval-hex/chanter-D-medieval-hex.FCStd), including the workspace's local changes. The captured [generation configuration](../../freecad_automation/generation/config.py) supplies sweep context, not additional successful playing observations.
+
+Important mappings:
+
+- Reed `leaf_len=28 mm`, nominal `leaf_gap=0.8 mm`, tip thickness `0.2 mm`, actual root thickness `1.2 mm`.
+- `d_inner=4 mm` and `d_outer=4.8 mm` drive **radii**, not diameters.
+- The root thickness in `Sketch010` is fixed sketch geometry, **not expression-linked to `leaf_start_thickness`**. A parameter change alone is not proof that this acoustic dimension changed.
+- Actual leaf slices record tapering width and thickness. Endpoint samples are inset by 0.001 mm for OCC robustness; `sample_z_m` records the sampling position separately.
+- The fingered bore is **cylindrical, diameter 8 mm, length 200 mm**. The visible taper is the outer body.
+- Tone-hole `chimney_m` excludes the bore radius. `axis_to_surface_m` is retained separately for comparison with CAD checks.
+- Round/hex hole 3 chimneys are approximately 6.068/6.000 mm. Other captured hole dimensions agree; keep separate variant geometries.
+- The horn's captured inner-section centreline polyline is approximately **137.541 mm**, not its `horn_len=85 mm` axial parameter. Areas are from saved section geometry.
+- Exploded display placements do not define reed clamping or physical insertion depths. Residual seat length, reed channel acoustic length and horn overlap require explicit assumptions or measurements.
+
+The existing read-only [hex check](../../chanter-D-medieval-hex/chanter_hex_check.py) passes its dimensional tolerances. This verifies CAD agreement, **not** musical equivalence.
+
+Snapshots include full saved sketch-property XML and expression maps, so fixed dimensions remain inspectable after refactoring. They do not require the source CAD files to remain unchanged to run the numerical model. Source hashes detect drift; the manifest's snapshot hash detects alteration of the stored reference itself.
+
+## Commands
+
+Run from the repository root with normal Python. Only snapshot creation needs the installed FreeCAD Flatpak; validation and numerical calculations do not need FreeCAD.
+
+```bash
+python acoustics/d_chanter/data.py validate
+python acoustics/d_chanter/data.py validate --record acoustics/d_chanter/demo_results.json
+python acoustics/d_chanter/capture.py compare
+python acoustics/d_chanter/solver.py demo
+python -m unittest discover -s acoustics/d_chanter -p 'test_*.py' -v
+```
+
+`compare` checks source hashes and VarSet values/expressions; exit 1 means drift, not a reason to overwrite the baseline.
+
+For an individual numerical case, save one object from the demo input array as a separate JSON file, edit its explicit inputs and assumption explanations, then run:
+
+```bash
+python acoustics/d_chanter/solver.py solve \
+  --input path/to/inputs.json --output path/to/results.json
+```
+
+Global `--model PATH` and `--reference PATH` precede `solve` or `demo`. The selected reference must match a configuration hash registered in that model revision. Result provenance uses the selected model ID; the in-memory `solve_record` API requires its caller to supply a verified configuration and revision.
+
+Solver exit codes are 0 for converged in-band modes, 2 for invalid inputs/outside validity/I/O or evaluation errors, and 3 for no converged in-band modes. Failed root attempts remain in the numerical diagnostics. Existing non-result files cannot be overwritten by the solver; demo/result regeneration replaces only existing solver-result records.
+
+For a new saved configuration:
+
+```bash
+python acoustics/d_chanter/capture.py snapshot \
+  --id d-chanter-experiment-002 \
+  --output acoustics/d_chanter/experiment-002.json
+sha256sum acoustics/d_chanter/experiment-002.json
+```
+
+The capture opens and closes saved documents **without recomputing or saving**, rejects invalid or unrecomputed required solids, and verifies source hashes before and after. Save/recompute intentional CAD edits yourself before capturing. Existing output files are never overwritten.
+
+Register the new ID, relative filename and SHA-256 in a **new model revision's** `configurations` manifest alongside the immutable reference. Use a new observation ID and its configuration ID for playing feedback. A future comparison must use the saved candidate geometry, not merely intended VarSet edits.
+
+## Numerical equations and interpretation
+
+All numerical inputs use SI units. Every physical and numerical scalar, plus the fingering vector, needs an explanatory entry in `assumptions`. No defaults are inferred from qualitative feedback.
+
+| Input group | Required fields |
+|---|---|
+| Identity | `record_type="solver_input"`, `schema_version=1`, `id`, `variant`, `assumptions` |
+| Fingering | `hole_open`: nine booleans, indexed 0..8 from bell to reed; `true` means open |
+| Air | `air_density_kg_m3`, `sound_speed_m_s` |
+| Leaf mechanics | `young_modulus_pa`, `reed_density_kg_m3`, `free_length_m`, `effective_pressure_area_m2`, `reed_damping_ratio` |
+| Flow | `opening_m`, `window_width_m`, `discharge_coefficient`, `blowing_pressure_pa` |
+| Assembly | `residual_reed_seat_length_m`, `reed_channel_acoustic_length_m`, `horn_overlap_m` |
+| Acoustic assumptions | `propagation_loss_per_m`, `hole_loss_resistance_pa_s_m3`, `radiation_end_correction_radius_ratio`, `tone_hole_junction_correction_radius_ratio` |
+| Numerical domain | `frequency_min_hz`, `frequency_max_hz`, `scan_step_hz`, `root_tolerance_dimensionless`, `root_max_iterations`, `maximum_radiation_ka` |
+| Radiation normalization | `excitation_pressure_pa`: peak inlet-pressure phasor, not RMS |
+
+The band starts at 50 Hz or higher and must meet `ka <= maximum_radiation_ka <= 0.5` at all outlets; accepted complex roots have the same validity guard. Root tolerance is dimensionless, between `1e-12` and `1e-4`; the bounded search does not prove complete mode enumeration. Residual seat and horn overlap cannot exceed the captured seat and plug extents (40/15 mm).
+
+For each cylindrical segment with area `S`, wave impedance `Zc=rho*c/S`, and complex propagation `gamma=s/c+loss_per_m`, the pressure/volume-flow transfer matrix is:
+
+```text
+T = [[cosh(gamma*l), Zc*sinh(gamma*l)],
+     [sinh(gamma*l)/Zc, cosh(gamma*l)]]
+```
+
+The area-equivalent horn uses four midpoint cylinders per captured centreline interval. Horn overlap trims the beginning of that centreline, retaining the full narrow plug; this explicitly ignores the annulus/socket cavity. Open holes connect radiating chimney branches; closed holes connect capped cavities. Corrections and losses are explicit assumptions. This approximation does not resolve three-dimensional junctions, horn curvature scattering or printed roughness.
+
+Unflanged low-`ka` radiation uses `Zrad/Zc = -(s*a/c)^2/2 + end_ratio*s*a/c`, analytically continued to complex frequency. Outlets radiate independently; mutual radiation is omitted. The phenomenological losses are not fitted viscothermal/turbulent predictions.
+
+For a free tapered leaf of length `L`, `I(x)=width(x)*thickness(x)^3/12`. Tip-load compliance and the normalized static deflection shape determine effective stiffness and mass:
+
+```text
+Ctip = integral[0..L] (L-x)^2 / (E*I(x)) dx
+K = 1/Ctip
+M = integral[0..L] rho_leaf*section_area(x)*shape(x)^2 dx
+omega_reed = sqrt(K/M)
+```
+
+The free part ends at the thin tip; its clamp position, modulus, density and damping are uncertain. The mechanical approximation is a single mode, with a tip-equivalent pressure area, not an exact distributed-pressure/printed-leaf structural model.
+
+The quasi-static opening is pressure-dependent. With equilibrium opening `h`, window width `w`, discharge coefficient `Cd` and pressure difference `P`, the assumed Bernoulli inflow is:
+
+```text
+Q = Cd*w*h*sqrt(2*P/rho)
+```
+
+With tip-equivalent pressure area `A`, stiffness `K`, and damping ratio `zeta`, the remaining equilibrium gap is `h=h0-A*P/K`. The reservoir pressure is fixed and mean bore pressure is assumed zero; mean bore/channel pressure losses are omitted. For the `exp(s*t)` convention:
+
+```text
+D = 1 + 2*zeta*s/omega_reed + (s/omega_reed)^2
+G = Cd*w*sqrt(2*P/rho)
+B = Q/(2*P)
+delta_U = [G*A/(K*D) - B]*delta_p
+```
+
+If `Zin/Zref=n/d`, the coupled characteristic is `F=d*D-Zref*(G*A/K-B*D)*n`. Multi-start damped complex Newton search accepts `abs(F)/max(1,abs(left)+abs(right))` only within the requested tolerance and radiation domain.
+
+**Swept-volume admittance is omitted.** Numerical roots describe **small-signal modes and growth/decay**, not nonlinear stable playing notes. Positive real `s` indicates linear growth, not proof of sustained oscillation. Reed closure/contact is outside this model's validity. Root attempts report convergence and residuals explicitly; a failed coupled calculation is not replaced by a bore resonance.
+
+Quasi-static flow is **not** actual mean consumption during oscillation. Radiation metrics require a stated small-signal normalization and do not establish absolute loudness. Demo inputs are assumptions, never measurements or fitted calibration.
+
+The three persisted demo records use the same illustrative fingering: round, hex, and round with assumed modulus reduced from 2.0 to 1.6 GPa. Their other physical inputs are identical. The predicted mode shifts illustrate uncertainty sensitivity, not agreement with the reported scale or a recommendation to change the instrument.
+
+## Incremental playing feedback
+
+Keep successful references and original reports unchanged. Each independent modification/trial gets a configuration snapshot and a report linked to it; `parent_observation_id` records the preceding trial. Use `relative_to.observation_id` for comparisons with a specific report.
+
+To record a report, create a JSON object matching the observation definition and append it:
+
+```bash
+python acoustics/d_chanter/data.py append path/to/report.json \
+  --model acoustics/d_chanter/model.json
+```
+
+The append validates the configuration hash, units, evidence labels, categories and prior report references, then locks the JSONL file while writing. Duplicate IDs, invented comparative note IDs, non-finite numbers and assumed numeric playing measurements are rejected. Partial reports can use unknown numeric readings, `null` categories and an empty `notes` array.
+
+A reading has this shape:
+
+```json
+{"value": null, "unit": "Hz", "uncertainty": null, "evidence": "unknown"}
+```
+
+Numeric playing evidence uses `measured` or `reported_numeric`; `uncertainty` is an absolute uncertainty in the same unit, or `null` if unspecified. Do not assign arbitrary numbers to ordinal reports. Preserve descriptive uncertainty rather than fabricating numeric precision.
+
+Useful subsequent evidence:
+
+| Evidence | What it helps constrain |
+|---|---|
+| Note ID, actual fingering and frequency, including B/H-between | Note-specific tuning targets and acoustic mode alignment |
+| Pa and L/min at stated fingering/setup | Effective opening, closure behavior and discharge coefficient |
+| Matched-condition relative airflow | Consumption ratios without requiring an absolute baseline flow |
+| Clamping, insertion depth, leaf mass and mechanical response | Effective free length, density, stiffness and damping |
+| Level/difference with stated distance and weighting | Radiation/amplitude behavior; qualitative categories alone only order loudness |
+| Repeated trials across setup/pressure settings | Repeatability, response domain and uncertainty |
+
+One successful qualitative setup cannot uniquely identify all model coefficients. Fit only what the accumulated evidence constrains, retain uncertainty and validity bounds, and create a new model revision for new fitted coefficients. Predictions remain separate from observations; unmeasured coefficients remain unknown.
+
+## Future lower-consumption objective
+
+The stored example goal is **about 0.67 times reference airflow**, lower loudness, and preservation of the reference's note-specific pitch/tuning, including its custom interval. No parameter optimization is performed by this task.
+
+```text
+airflow_ratio = candidate_flow / reference_flow
+delta_cents = 1200*log2(candidate_frequency / reference_frequency)
+```
+
+The acceptable cents tolerance, airflow-ratio tolerance and sound-level reduction are not specified. Frequencies/fingerings and controlled airflow comparisons are needed to verify the goal. “Medium” airflow is not a numeric reference flow, and a linear solver cannot certify exact tuning or a 33% playing-consumption reduction.
+
+The local validator implements only the JSON Schema keywords used here, rejects unsupported keywords and performs additional geometry/evidence/link checks. Extend schema and validator together if the format needs new validation features.

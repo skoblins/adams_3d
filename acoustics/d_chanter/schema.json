@@ -205,7 +205,33 @@
         "intent": {"enum": ["preserve_reference", "preserve_intentional_custom_interval"]},
         "octave": {"type": ["integer", "null"]},
         "hole_open": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/hole_open"}]},
-        "frequency": {"$ref": "#/$defs/quantity"}
+        "frequency": {"$ref": "#/$defs/quantity"},
+        "pressure_pitch_trend": {"$ref": "#/$defs/pitch_trend"},
+        "readings": {"type": "array", "items": {"$ref": "#/$defs/pitch_reading"}}
+      }
+    },
+    "pitch_trend": {"enum": [null, "falls", "stable", "rises"]},
+    "pitch_reading": {
+      "type": "object",
+      "required": ["pressure_category", "pressure", "frequency"],
+      "additionalProperties": false,
+      "properties": {
+        "pressure_category": {"enum": [null, "very light", "light", "medium", "high", "very high"]},
+        "pressure": {"$ref": "#/$defs/quantity"},
+        "frequency": {"$ref": "#/$defs/quantity"},
+        "comment": {"type": "string"}
+      }
+    },
+    "drone": {
+      "type": "object",
+      "required": ["id", "label", "instrument", "pressure_pitch_trend", "readings"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "label": {"type": "string"},
+        "instrument": {"type": "string"},
+        "pressure_pitch_trend": {"$ref": "#/$defs/pitch_trend"},
+        "readings": {"type": "array", "items": {"$ref": "#/$defs/pitch_reading"}}
       }
     },
     "observation": {
@@ -217,7 +243,9 @@
         "schema_version": {"const": 1},
         "id": {"$ref": "#/$defs/id"},
         "configuration_id": {"$ref": "#/$defs/id"},
-        "variants": {"type": "array", "minItems": 1, "maxItems": 2, "items": {"enum": ["round", "hex"]}},
+        "variants": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}},
+        "fingering_system": {"enum": [null, "closed", "open"]},
+        "drones": {"type": "array", "items": {"$ref": "#/$defs/drone"}},
         "parent_observation_id": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/id"}]},
         "source": {"type": "string"},
         "outcome": {"type": "string"},

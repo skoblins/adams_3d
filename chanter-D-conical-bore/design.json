@@ -1,0 +1,62 @@
+{
+  "default_preset": "reverse",
+  "presets": {
+    "reverse": {
+      "description": "9 mm at the reed narrowing to 7 mm at the bell (model recommendation)",
+      "pipe_len": 178.9,
+      "bore_reed_d": 9.0,
+      "bore_bell_d": 7.0,
+      "hole_z": [
+        11.1,
+        41.9,
+        63.5,
+        77.6,
+        87.3,
+        113.1,
+        131.1,
+        148.1,
+        159.7
+      ],
+      "hole_ratio": [
+        1.0,
+        1.0,
+        0.75,
+        0.75,
+        0.875,
+        0.875,
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "widening": {
+      "description": "7 mm at the reed widening to 9 mm at the bell (user proposal)",
+      "pipe_len": 200.0,
+      "bore_reed_d": 7.0,
+      "bore_bell_d": 9.0,
+      "hole_z": [
+        16.4,
+        54.6,
+        80.0,
+        96.6,
+        108.0,
+        138.0,
+        157.2,
+        175.6,
+        190.2
+      ],
+      "hole_ratio": [
+        1.0,
+        1.0,
+        0.75,
+        0.75,
+        0.875,
+        0.875,
+        0.75,
+        0.75,
+        0.75
+      ]
+    }
+  },
+  "provenance": "reverse: acoustics/d_chanter/bore.py design --reed-d 9 --bell-d 7 (d-chanter-model-002, uncalibrated; notes matched to the reference chanter's predicted frequencies). widening: reference 200 mm hole positions, not solvable within the reference length. hole_ratio: reference hole/bore diameter ratios of the 8 mm chanter."
+}

@@ -27,6 +27,25 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(report["raw_note_sequence"][6], "B/H")
         data.validate_record(report)
 
+    def test_closed_fingering_pitch_trends_and_variants(self):
+        trend = next(r for r in data.load_dataset()[2] if r.get("fingering_system") == "closed")
+        data.validate_observations([self.report, trend], self.configurations)
+        reading = {"pressure_category": "high", "frequency":
+                   {"value": 290.0, "unit": "Hz", "uncertainty": 1.0, "evidence": "measured"},
+                   "pressure": {"value": None, "unit": "Pa", "uncertainty": None, "evidence": "unknown"}}
+        for mutate, message in (
+            (lambda r: r["notes"][1]["hole_open"].__setitem__(5, True), "at most one hole"),
+            (lambda r: r.update(variants=["reed"]), "variants"),
+            (lambda r: r["notes"][0]["readings"].append(dict(reading, pressure_category=None)), "pressure category"),
+            (lambda r: r["drones"].append(dict(r["drones"][0])), "Drone IDs"),
+        ):
+            with self.subTest(message=message):
+                report = copy.deepcopy(trend)
+                report["notes"][0]["readings"] = [reading]
+                mutate(report)
+                with self.assertRaisesRegex(ValueError, message):
+                    data.validate_observations([self.report, report], self.configurations)
+
     def test_categories_cannot_become_physical_measurements(self):
         for change in (
             {"pressure_category": "easy"},
@@ -131,9 +150,10 @@ class EvidenceTests(unittest.TestCase):
             report["id"] = "report-002"
             report["parent_observation_id"] = self.report["id"]
             original = (folder / "reference.json").read_bytes()
+            count = len(data.load_dataset(folder / "model.json")[2])
             with contextlib.redirect_stdout(io.StringIO()):
                 data.append_observation(report, folder / "model.json")
-            self.assertEqual(len(data.load_dataset(folder / "model.json")[2]), 2)
+            self.assertEqual(len(data.load_dataset(folder / "model.json")[2]), count + 1)
             with self.assertRaisesRegex(ValueError, "Duplicate observation"):
                 data.append_observation(report, folder / "model.json")
             self.assertEqual((folder / "reference.json").read_bytes(), original)

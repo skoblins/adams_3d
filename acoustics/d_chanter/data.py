@@ -156,6 +156,13 @@ def _reading(reading, unit, positive=False, nonnegative=False):
         raise ValueError(f"Invalid physical reading {value} {unit}")
 
 
+def _pitch_reading(item):
+    _reading(item["pressure"], "Pa", nonnegative=True)
+    _reading(item["frequency"], "Hz", positive=True)
+    if item["pressure_category"] is None and item["pressure"]["value"] is None:
+        raise ValueError("A pitch reading needs a pressure category or a pressure value")
+
+
 def _validate_observation(record):
     _reading(record["pressure"], "Pa", nonnegative=True)
     _reading(record["airflow"], "L/min", nonnegative=True)
@@ -167,6 +174,18 @@ def _validate_observation(record):
         raise ValueError("Duplicate note ID in observation")
     for note in record["notes"]:
         _reading(note["frequency"], "Hz", positive=True)
+        for item in note.get("readings", []):
+            _pitch_reading(item)
+    if record.get("fingering_system") == "closed":
+        for note in record["notes"]:
+            if note["hole_open"] is not None and sum(note["hole_open"]) > 1:
+                raise ValueError(f"Closed fingering opens at most one hole: {note['id']}")
+    drone_ids = [drone["id"] for drone in record.get("drones", [])]
+    if len(set(drone_ids)) != len(drone_ids) or set(drone_ids) & set(ids):
+        raise ValueError("Drone IDs must be unique and distinct from note IDs")
+    for drone in record.get("drones", []):
+        for item in drone["readings"]:
+            _pitch_reading(item)
     relative = record.get("relative_to")
     if relative is not None:
         _reading(relative["airflow_ratio"], "ratio", nonnegative=True)
@@ -279,6 +298,9 @@ def validate_observations(observations, configurations):
             raise ValueError(f"Duplicate observation ID: {record['id']}")
         if record["configuration_id"] not in configurations:
             raise ValueError(f"Unknown configuration ID: {record['configuration_id']}")
+        components = configurations[record["configuration_id"]]["components"]
+        if any(v == "reed" or v not in components for v in record["variants"]):
+            raise ValueError(f"Observation variants not chanters of its configuration: {record['variants']}")
         parent = record["parent_observation_id"]
         if parent is not None and parent not in seen:
             raise ValueError("Parent observation must already exist")

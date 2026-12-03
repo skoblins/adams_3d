@@ -13,6 +13,7 @@ An immutable reference for the successful PETG reed with the [round D-chanter](.
 | [capture.py](capture.py) | Read-only headless CAD snapshot and comparison |
 | [data.py](data.py) | Schema, physical/evidence and reference-link validation; locked report append |
 | [solver.py](solver.py) | Experimental frequency-domain coupled reed-bore calculation |
+| [bore.py](bore.py) | Piecewise-conical bore model `d-chanter-model-002`: closed-fingering played modes, pressure-pitch indicators and a hole-position design solver |
 | [demo_inputs.json](demo_inputs.json) / [demo_results.json](demo_results.json) | Explicit-assumption round/hex examples and a material-stiffness sensitivity case; not playing evidence |
 
 The recorded successful setup has **light pressure, medium airflow, high loudness and a PETG reed**. Its reported sequence is C, D, E, F/F#, G, A, B/H, C, D. **B/H-between is an intentional traditional interval**, neither an error nor a prescribed equal-tempered midpoint. It must be preserved. The raw sequence is retained; F and F# have separate target entries. Repeated C/D entries have distinct IDs without assumed octave numbers.
@@ -147,6 +148,35 @@ If `Zin/Zref=n/d`, the coupled characteristic is `F=d*D-Zref*(G*A/K-B*D)*n`. Mul
 Quasi-static flow is **not** actual mean consumption during oscillation. Radiation metrics require a stated small-signal normalization and do not establish absolute loudness. Demo inputs are assumptions, never measurements or fitted calibration.
 
 The three persisted demo records use the same illustrative fingering: round, hex, and round with assumed modulus reduced from 2.0 to 1.6 GPa. Their other physical inputs are identical. The predicted mode shifts illustrate uncertainty sensitivity, not agreement with the reported scale or a recommendation to change the instrument.
+
+## Bore profile model (bore.py)
+
+[bore.py](bore.py) computes the input impedance seen by the reed for any bore profile at real frequencies. It is used for bore-shape design. The coupled reed solver above stays limited to cylinders and low ka.
+
+- **Bore:** `bore.profile` is a list of `[z_from_bell_m, diameter_m]` points, interpolated linearly. Each segment between profile points and holes is an exact spherical-wave truncated cone, with a cylinder fallback when the taper is negligible. The horn plug has its own diameter. The horn uses the captured centreline sections.
+- **Radiation:** the bell and open holes use the unflanged-pipe fit of Silva et al. (2009), valid up to ka = 3.5, so harmonics are covered.
+- **Losses:** viscothermal wall loss is `α = 3·10⁻⁵ √f / a` Np/m, times `viscothermal_loss_factor`. Holes have a series resistance and a junction inertance.
+- **Reed:** a reed channel and a residual seat tube. An optional `reed_equivalent_volume_m3` is a shunt compliance at the inlet, the calibration handle for the reed's effective length.
+- **Fingering:** closed (archaic) fingering. All holes closed gives C; every other note opens only its own hole (hole 0 = D … hole 8 = D′). This is `CLOSED_FINGERING`.
+- **Played mode:** with target frequencies, the nearest |Z| peak is the played mode. Without targets, the scale is followed upward: each note takes the lowest strong peak (at least 25 % of that fingering's maximum) at least 50 cents above the previous note. The lowest peak is not always the played mode under closed fingering.
+
+Pressure-pitch indicators (two competing hypotheses, read differentially against the reference geometry):
+
+| Indicator | Hypothesis | Computation |
+|---|---|---|
+| `harmonic_pull_cents` (H1) | Louder playing adds harmonics, which pull the pitch toward misaligned upper resonances | Shift of the maximum of the sum function `Re Z(f) + Σ w^(n−1) Re Z(nf)` from `w=0` to `harmonic_weight` |
+| `reed_compliance_cents` (H2) | More blowing pressure raises the reed's effective compliance below the reed resonance, so the pitch falls; above the reed resonance it behaves like a mass and the pitch rises | Played-mode shift for 0.1 cm³ of added reed volume; scales with the bore input impedance |
+
+Design solver: `design()` takes a geometry template, target frequencies per note and hole/bore diameter ratios. It solves the bore length from the all-closed note, with the profile and holes stretching with it, and each hole position from its note. Hole diameter = ratio × local bore diameter. Sweeps repeat until every note is within 0.1 cents, because closed holes and the length load all the notes. A hole solved outside the bore or closer than 8 mm to another hole is an explicit error.
+
+```bash
+python acoustics/d_chanter/bore.py analyse
+python acoustics/d_chanter/bore.py design --reed-d 9 --bell-d 7 --output design-record.json
+```
+
+The `reverse` preset of [chanter-D-conical-bore](../../chanter-D-conical-bore/README.md) is the 9 → 7 mm design solved this way.
+
+Status: **uncalibrated**. The reference prediction does not yet reproduce the played scale; for example, the E/D interval comes out at about 310 cents. Designs are therefore matched to the reference *prediction* (differential), and they become reliable only after calibration against measured note frequencies (`reed_equivalent_volume_m3`, junction corrections, losses). Calibrated coefficients go into model revision `d-chanter-model-002` in [model.json](model.json), together with their uncertainty.
 
 ## Incremental playing feedback
 

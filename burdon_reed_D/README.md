@@ -31,10 +31,10 @@ The model assumes c = 347 m/s, i.e. warm, humid bag air. Every ±1 °C shifts th
 
 | Part | Notes |
 |---|---|
-| `reed-body` | Prints plug end down. Contains the Ø8 tail for the Burdon reed seat, the Ø10 chamber, the table with the stroik quadratic-Bezier lay profile scaled to a 1.2 mm tip gap, the 4 × 18 mm window, and the internal M16×2 thread for the tuning plug. The thread has the same clearance as the BagPipeSocket thread at `thread_clearance = 0.2`: 0.2 mm normal gap per flank, 0.1 mm at crest and root. |
+| `reed-body` | Prints plug end down. Contains the Ø8 tail for the Burdon reed seat, the Ø10 chamber, the table with the stroik quadratic-Bezier lay profile scaled to a 1.3 mm tip gap and 0.5 mm minimum table wall, the 4 × 18 mm window, and the internal M16×2 thread for the tuning plug. The thread has the same clearance as the BagPipeSocket thread at `thread_clearance = 0.2`: 0.2 mm normal gap per flank, 0.1 mm at crest and root. |
 | `tuning-plug` | Prints head down. Closes the chamber; screw it in to raise the pitch. |
 | `ligature` | Prints flat. Snap-on C-clip that clamps the tongue root and acts as the bridle. |
-| `tongue-0.6`, `tongue-0.7`, `tongue-0.8`, `tongue-0.9` | Print flat; each is 8 × 38 mm. Pick by bag pressure: thicker = stiffer and higher closing pressure. The default is 0.6 mm (≈ 14.6 cmH₂O at 26 mm free length). |
+| `tongue-0.6`, `tongue-0.7`, `tongue-0.8`, `tongue-0.9` | Print flat; each is 8 × 38 mm. Pick by bag pressure: thicker = stiffer and higher closing pressure. The default is 0.6 mm (≈ 15.9 cmH₂O at 26 mm free length). |
 
 Print in PETG with a 0.4 mm nozzle and 0.1 mm layers for the tongues. For the tongues, set the top/bottom infill to aligned rectilinear running along the tongue's length, so that every line bends along its length.
 

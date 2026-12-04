@@ -21,6 +21,14 @@ P = dict(
     exit_bend_r=5.2, turns=3, top_fillet=3.0,
     bottom_chamfer=0.4, tip_chamfer=0.8, seat_chamfer=0.5,
 )
+# Hardware calibration: the 876.096 mm taper print played E2 at the reference reed setting.
+MEASURED_LEN, MEASURED_CENTS = 876.09593, 200.0
+# Bed-face identification label: 24 pt DejaVu Sans Condensed Bold (cap height 0.729 em), 0.4 mm deep.
+LABEL_FONT = ("/usr/share/fonts/dejavu/", "DejaVuSansCondensed-Bold.ttf")
+LABEL_CAP = 0.729*24*25.4/72
+LABEL_PITCH = 1.6*LABEL_CAP
+LABEL_DEPTH = 0.4
+LABEL_FLOOR = 0.8
 
 
 def require(condition, message):
@@ -55,6 +63,43 @@ def parameter_at(edge, distance):
     return (lo+hi)/2
 
 
+def label_lines(length, bore_d, bore_end_d):
+    profile = (f"profile: {bore_d:g}mm" if abs(bore_end_d-bore_d) < 1e-6
+               else f"d profile: {bore_d:g} -> {bore_end_d:g} mm")
+    return [f"length: {round(length)}mm", profile]
+
+
+def label_layouts(lines):
+    """The given lines, then the widest one broken after its colon."""
+    yield lines
+    i = max(range(len(lines)), key=lambda k: len(lines[k]))
+    if ": " in lines[i]:
+        head, tail = lines[i].split(": ", 1)
+        yield lines[:i]+[head+":", tail]+lines[i+1:]
+
+
+def label_faces(lines):
+    """Centred text block in the XY plane, first line on top, mirrored to read from below."""
+    probe = Part.makeCompound([w for c in Part.makeWireString("H", *LABEL_FONT, 10, 0) for w in c])
+    size = 10*LABEL_CAP/probe.BoundBox.YLength
+    faces = []
+    for i, line in enumerate(lines):
+        glyphs = Part.makeCompound([Part.Face(c, "Part::FaceMakerBullseye")
+                                    for c in Part.makeWireString(line, *LABEL_FONT, size, 0) if c])
+        y = ((len(lines)-1)/2-i)*LABEL_PITCH-LABEL_CAP/2
+        glyphs.translate(App.Vector(-glyphs.BoundBox.Center.x, y, 0))
+        faces.extend(glyphs.Faces)
+    return [face.mirror(App.Vector(), App.Vector(1, 0, 0)) for face in faces]
+
+
+def label_cutter(lines, placement):
+    """Glyph prisms from z=-0.01 to LABEL_DEPTH in the label frame, mapped by placement."""
+    solids = Part.makeCompound([f.translated(App.Vector(0, 0, -0.01)).extrude(App.Vector(0, 0, LABEL_DEPTH+0.01))
+                                for f in label_faces(lines)])
+    solids.transformShape(placement.toMatrix())
+    return solids
+
+
 def parameters(doc):
     vs = doc.VarSet
     if "folded_reference_len" not in vs.PropertiesList:
@@ -65,6 +110,17 @@ def parameters(doc):
         vs.addProperty("App::PropertyLength", "folded_channel_len", "Folded",
                        "Folded path only; does not change the straight drone.")
         vs.folded_channel_len = P["channel_len"]
+    if "folded_extension_len" in vs.PropertiesList:
+        vs.removeProperty("folded_extension_len")
+    if "folded_measured_len" not in vs.PropertiesList:
+        vs.addProperty("App::PropertyLength", "folded_measured_len", "Folded",
+                       "Folded length of the print whose pitch is folded_measured_cents.")
+        vs.folded_measured_len = MEASURED_LEN
+    if "folded_measured_cents" not in vs.PropertiesList:
+        vs.addProperty("App::PropertyFloat", "folded_measured_cents", "Folded",
+                       "Measured pitch of that print above D2 at the reference reed setting "
+                       "(ligature 14 mm, plug mid-travel); build lengthens the channel to cancel it.")
+        vs.folded_measured_cents = MEASURED_CENTS
     if "bore_end_d" not in vs.PropertiesList:
         vs.addProperty("App::PropertyLength", "bore_end_d", "Folded",
                        "Folded outlet bore; linear diameter taper after the reed-seat transition.")
@@ -257,10 +313,35 @@ def build(p):
     outlet = outlet.fuse(Part.makeCone(rmax+ch, rmax-ch, 2*ch, v(out.x, out.y, 0)))
     cutter = channel.fuse([seat, tipcap, outlet]).removeSplitter()
     part = body.cut(cutter).removeSplitter()
+    # Label on the bed face, moved away from the outlet until the airway is LABEL_FLOOR above the glyphs.
+    lines = label_lines(p["channel_len"], p["bore_d"], p["bore_end_d"])
+    u = v(out.x, out.y-cy, 0).normalize()
+    rotation = App.Rotation(v(0, 0, 1), math.degrees(math.atan2(u.y, u.x))-90)
+    low = cutter.common(Part.makeBox(2*Rd+2, 2*Rd+2, zB-rmax+1.05, v(-Rd-1, cy-Rd-1, -1)))
+
+    def place(lines):
+        for shift in (0.5*i for i in range(int(Rd))):
+            label = label_cutter(lines, App.Placement(v(0, cy, 0)-u*shift, rotation))
+            if any(math.hypot(x.X, x.Y-cy) > Rd-p["bottom_chamfer"]-1 for x in label.Vertexes):
+                continue
+            label_clearance = label.distToShape(low)[0]
+            if label_clearance >= LABEL_FLOOR:
+                return label, shift, label_clearance
+        return None
+
+    for lines in label_layouts(lines):
+        placed = place(lines)
+        if placed:
+            label, shift, label_clearance = placed
+            break
+    else:
+        raise ValueError("Invalid folded label: no placement clears the outlet inside the disc.")
+    part = part.cut(label).removeSplitter()
     require(part.isValid() and len(part.Solids) == 1, "Folded Burdon is not a valid single solid.")
     info = dict(Rd=Rd, Rr=Rr, zT=zT, ztip=ztip, inlet_bend_r=Rb, p=pitch,
                 channel_len=spine.Length, stations=stations, walks=walks,
-                outer=body, cutter=cutter, outlet=out, outlet_cut=outlet, ramp_chord_error=ramp_chord_error)
+                outer=body, cutter=cutter, outlet=out, outlet_cut=outlet, ramp_chord_error=ramp_chord_error,
+                label=label, label_lines=lines, label_shift=shift, label_clearance=label_clearance)
     info["min_wall"] = clearance(p, walks, 1.0)
     require(info["min_wall"] >= w-1e-3, "Insufficient wall between folded passages.")
     return spine, channel, part, info
@@ -352,8 +433,9 @@ def compensate(p, model, original_length, segments=1024):
     return result
 
 
-def frequency(p, model, original_length, segments=1024):
+def frequency(p, model, original_length, segments=1024, near=None):
     baseline, x = reference(model, original_length)
+    near = near or baseline
     rp, area, zin = model["P"], model["_A"], model["_zin"]
     win = (rp["window_z0"]+rp["window_z1"])/2
     C, fr, _ = model["tongue_props"](rp["free_len_nom"], rp["tongue_t"], rp)
@@ -366,8 +448,8 @@ def frequency(p, model, original_length, segments=1024):
                          area(rp["chamber_d"]), win/1000, k, rp)
         return (1/Z+1/downstream+1j*2*math.pi*f*C/(1-(f/fr)**2)).imag
 
-    lo, hi = baseline*0.98, baseline*1.02
-    require(resid(lo)*resid(hi) < 0, "No resonance near the reference fundamental.")
+    lo, hi = near*0.98, near*1.02
+    require(resid(lo)*resid(hi) < 0, "No resonance near the expected fundamental.")
     for _ in range(45):
         mid = (lo+hi)/2
         if resid(lo)*resid(mid) <= 0:
@@ -377,6 +459,34 @@ def frequency(p, model, original_length, segments=1024):
     result = (lo+hi)/2
     require(abs(resid(result)) < 1e-12, "Resonance converged to a pole.")
     return result
+
+
+def calibrate(p, model, original_length, measured_len, cents, segments=1024):
+    """Length whose model pitch is `cents` below the measured print's model pitch."""
+    at = lambda L, near: frequency(dict(p, channel_len=L), model, original_length, segments, near)
+    measured = at(measured_len, None)
+    target = measured*2**(-cents/1200)
+    if abs(cents) < 1e-9:
+        return measured_len, measured, target
+    # March in short steps so the +/-2 % resonance bracket stays on the fundamental branch.
+    step = 5.0 if cents > 0 else -5.0
+    lo, f_lo = measured_len, measured
+    while True:
+        hi = lo+step
+        require(0 < hi < 2*measured_len, "No calibrated folded length within twice the measured length.")
+        f_hi = at(hi, f_lo)
+        if (f_hi-target)*(f_lo-target) <= 0:
+            break
+        lo, f_lo = hi, f_hi
+    near = f_lo
+    for _ in range(45):
+        mid = (lo+hi)/2
+        f_mid = at(mid, near)
+        if (f_mid-target)*(f_lo-target) <= 0:
+            hi = mid
+        else:
+            lo, f_lo = mid, f_mid
+    return (lo+hi)/2, measured, target
 
 
 def validate(p, spine, channel, part, info):
@@ -445,12 +555,22 @@ def validate(p, spine, channel, part, info):
         disk = Part.Face(Part.Wire(Part.makeCircle(r-0.02, centre, tangent)))
         require(part.common(disk).Area < 1e-5, "Blocked port.")
     require(2*(p["socket_bore_r"]-p["fit_clearance"]) <= 58, "Bag insertion diameter exceeds 58 mm.")
+    label = info["label"]
+    require(" ".join(info["label_lines"]) == " ".join(label_lines(spine.Length, p["bore_d"], p["bore_end_d"])),
+            "Stale label text.")
+    require(abs(label.BoundBox.ZMax-LABEL_DEPTH) < 1e-6 and abs(label.BoundBox.ZMin+0.01) < 1e-6,
+            "Label depth mismatch.")
+    require(abs(label.common(info["outer"]).Volume-label.Volume*LABEL_DEPTH/(LABEL_DEPTH+0.01)) < 1e-3,
+            "Label leaves the bed face.")
+    require(label.distToShape(info["cutter"])[0] >= LABEL_FLOOR-1e-6, "Label floor under the airway is too thin.")
     info["min_wall"] = refined
     print(f"PASS folded: {spine.Length:.5f} mm, min inter-channel wall {refined:.4f} mm, "
           f"max section radius error {max_radius_error:.5f} mm, "
           f"ramp chord error {info['ramp_chord_error']:.6f} mm, "
           f"print bounds {part.optimalBoundingBox()}")
     print(f"PASS main-bore taper under {bevel_sections} outlet chamfer sections; both ports open")
+    print(f"PASS label {info['label_lines']} {LABEL_DEPTH} mm deep, {info['label_shift']:g} mm off centre, "
+          f"{info['label_clearance']:.3f} mm to the airway")
 
 
 def export_mesh(doc):
@@ -481,8 +601,12 @@ def main():
         p = parameters(doc)
         model = reed_model()
         original_length = number(doc.VarSet.folded_reference_len)
-        solved = compensate(p, model, original_length)
-        App.Console.PrintMessage(f"MODEL c={model['P']['c']:g} m/s, compensated length={solved:.5f} mm\n")
+        compensated = compensate(p, model, original_length)
+        measured_len = number(doc.VarSet.folded_measured_len)
+        measured_cents = number(doc.VarSet.folded_measured_cents)
+        solved, f_measured, f_target = calibrate(p, model, original_length, measured_len, measured_cents)
+        App.Console.PrintMessage(f"MODEL c={model['P']['c']:g} m/s, compensated length={compensated:.5f} mm, "
+                                 f"calibrated length={solved:.5f} mm\n")
         if action == "build":
             p["channel_len"] = solved
         else:
@@ -490,14 +614,22 @@ def main():
         spine, channel, part, info = build(p)
         validate(p, spine, channel, part, info)
         baseline, _ = reference(model, original_length)
-        measured = frequency(p, model, original_length)
-        refined = frequency(p, model, original_length, 4096)
-        error = 1200*math.log2(measured/baseline)
-        convergence = 1200*math.log2(refined/measured)
+        matched = frequency(dict(p, channel_len=compensated), model, original_length)
+        refined = frequency(dict(p, channel_len=compensated), model, original_length, 4096)
+        error = 1200*math.log2(matched/baseline)
+        convergence = 1200*math.log2(refined/matched)
         require(abs(error) < 0.1 and abs(convergence) < 0.1, "Acoustic pitch/convergence exceeds 0.1 cent.")
-        print(f"ACOUSTICS length={p['channel_len']:.5f} mm, "
-              f"calibrated={measured*2**(model['P']['model_offset_cents']/1200):.6f} Hz, "
-              f"error={error:.6f} cents, refinement={convergence:.6f} cents")
+        built = frequency(p, model, original_length, near=f_target)
+        built_fine = frequency(p, model, original_length, 4096, near=f_target)
+        shift = 1200*math.log2(built/f_measured)
+        residual = shift+measured_cents
+        require(abs(residual) < 0.1 and abs(1200*math.log2(built_fine/built)) < 0.1,
+                "Calibrated pitch/convergence exceeds 0.1 cent.")
+        print(f"ACOUSTICS compensated={compensated:.5f} mm, error={error:.6f} cents, "
+              f"refinement={convergence:.6f} cents")
+        print(f"CALIBRATION measured {measured_cents:+.1f} cents at {measured_len:.3f} mm; "
+              f"built={p['channel_len']:.5f} mm (+{p['channel_len']-measured_len:.3f} mm), "
+              f"model shift={shift:.3f} cents, residual={residual:.4f} cents")
         if action in ("check", "export", "test"):
             require(abs(doc.Burdon.Shape.Volume-part.Volume) < 0.01, "Saved folded solid is stale.")
             require(abs(doc.ChannelSpine.Shape.Length-spine.Length) < 1e-4, "Saved folded spine is stale.")
@@ -522,7 +654,7 @@ def main():
                     doc.StraightGenerator.Text = source.read()
             doc.Burdon.SharedBuildParameters = json.dumps(p, sort_keys=True)
             doc.recompute()
-            require(all(abs(doc.getObject(n).Shape.Volume-volume) < 1e-6
+            require(all(abs(doc.getObject(n).Shape.Volume-volume) <= 1e-9*max(1.0, volume)
                         for n, volume in straight_volumes.items()), "Straight geometry changed.")
             export_mesh(doc)
             doc.save()
@@ -534,6 +666,14 @@ def main():
             require(abs(compensate(cylinder, model, original_length)-original_length) < 1e-5,
                     "Cylindrical limiting case failed.")
             print("PASS cylinder acoustic limit")
+            require(abs(calibrate(p, model, original_length, measured_len, 0)[0]-measured_len) < 1e-9,
+                    "Zero calibration changed the measured length.")
+            print("PASS zero-offset calibration limit")
+            wide = build(dict(p, bore_d=8.2))[3]
+            require(wide["label_lines"] == [f"length: {round(p['channel_len'])}mm", "d profile:", "8.2 -> 10 mm"],
+                    f"Unexpected wrapped label {wide['label_lines']}.")
+            require(wide["label_clearance"] >= LABEL_FLOOR, "Wrapped label floor is too thin.")
+            print(f"PASS over-wide label wraps to {wide['label_lines']}, {wide['label_shift']:g} mm off centre")
             for invalid in (dict(p, channel_len=0), dict(p, bore_end_d=7), dict(p, wall=0)):
                 try:
                     build(invalid)

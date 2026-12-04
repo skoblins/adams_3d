@@ -7,7 +7,7 @@ Fully printed PETG drone reed for the [Burdon](../burdon_D/Burdon.FCStd), design
 The reed is an inward-striking beating reed. Bag air pushes a flat printed tongue against a window in the reed body and drives the closed–open air column:
 
 ```
-tuning plug ─ Ø15 thread bore ─ Ø10 chamber (window + tongue) ─ Ø8 tail ─ folded Burdon Ø8→10 channel, 876.096 mm ─ outlet
+tuning plug ─ Ø15 thread bore ─ Ø10 chamber (window + tongue) ─ Ø8 tail ─ folded Burdon Ø8→10 channel, 1017.763 mm ─ outlet
 ```
 
 The straight drone has a constant Ø8 bore and 768.4 mm nominal length.
@@ -21,7 +21,7 @@ A PETG tongue is soft enough to add a sizeable equivalent volume to the closed e
 | Coarse: free tongue length 20–32 mm | ligature (bridle) | about +84 … −471 (plug at mid-travel) |
 | Fine: plug travel 0–12 mm out from fully in, 2 mm per turn | tuning plug | about −55 … −116 (≈ 10 cents per turn at 26 mm free length) |
 
-The cylindrical reference length (768.4 mm) is calibrated for D2 at plug mid-travel with a 0.7 mm tongue and 26 mm free length (ligature front edge 14 mm from the tongue's square end). With a 0.6 mm tongue at that same setting, the reference model estimates about 86 cents flat; the plug range is about 55–116 cents flat. The folded taper matches the reference pitch at the 0.6 mm, 26 mm, mid-travel setting; the cylindrical model's entire tuning range is not independently validated for the tapered channel.
+The cylindrical reference length (768.4 mm) is calibrated for D2 at plug mid-travel with a 0.7 mm tongue and 26 mm free length (ligature front edge 14 mm from the tongue's square end). With a 0.6 mm tongue at that same setting, the reference model estimates about 86 cents flat; the plug range is about 55–116 cents flat. The folded taper's compensated length matches the reference pitch at the 0.6 mm, 26 mm, mid-travel setting. A print at that length plays E2 at this setting, so the folded build lengthens the channel to 1017.763 mm, where the model predicts a pitch 200 cents lower, targeting D2 at the same setting. The cylindrical model's tuning range is not validated for the tapered channel.
 
 The acoustic model uses a local empirical pitch offset of −358.37 cents (`model_offset_cents`), calibrated from a physical C2 reading with a 0.7 mm tongue, plug fully in, ligature front edge at 14 mm, and a Burdon printed with 5% gyroid infill. All pitch estimates here include that offset. A single measurement does not establish the model's accuracy at other channel lengths or ligature settings, and the predicted ranges are approximate. Infill, airtightness, material stiffness and playing conditions can affect performance; infill alone is not an established explanation for detuning.
 
@@ -60,4 +60,4 @@ For the Burdon pitch test, keep the same 5% gyroid profile and reed setup used f
 
 - `playing_freq(x, L, t, P)` gives the cylindrical reference model frequency for a plug position `x`, free tongue length `L` and tongue thickness `t`; `real_cents` applies the empirical offset.
 - `solve_burdon_len(P)` estimates a cylindrical reference length targeting D2 with the calibration offset at plug mid-travel and the nominal free length. It does not solve the tapered folded channel.
-- [burdon_gen.py](../burdon_D/burdon_gen.py) reuses these reed-model helpers and solves the tapered folded length by matching the cylindrical reference at the same reed setting.
+- [burdon_gen.py](../burdon_D/burdon_gen.py) reuses these reed-model helpers and solves the compensated tapered length by matching the cylindrical reference at the same reed setting, then lengthens it to cancel the measured hardware pitch offset (`folded_measured_cents`).

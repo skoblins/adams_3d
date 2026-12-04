@@ -17,7 +17,9 @@ These are geometric/acoustic starting parameters, not a guarantee of matching pl
 
 ## Folded musette drone
 
-The single-voice folded channel is **876.096 mm** long from the reed-seat face to the open outlet.
+The single-voice folded channel is **1017.763 mm** long from the reed-seat face to the open outlet.
+The length is calibrated from a hardware pitch measurement so that the drone plays D2 at the
+documented reed setting.
 Its main bore increases linearly in diameter with centreline distance, from **8 mm immediately
 after the reed-seat transition to 10 mm at the outlet**. The Ø10 × 15 mm reed seat and its
 1 mm-long 45-degree transition retain the existing reed interface. The inserted reed tail
@@ -27,39 +29,60 @@ the outlet bend, without a step between the levels.
 
 | Folded parameter in `VarSet` | Value | Meaning |
 |---|---:|---|
-| `folded_channel_len` | 876.096 mm | Folded centreline length only |
+| `folded_channel_len` | 1017.763 mm | Folded centreline length only; solved by the build |
+| `folded_measured_len` | 876.096 mm | Channel length of the measured calibration print |
+| `folded_measured_cents` | +200 cents | That print's pitch above D2 at the reference reed setting |
 | `bore_end_d` | 10 mm | Open outlet bore, excluding its edge chamfer |
 | `folded_reference_len` | 768.4 mm | Cylindrical acoustic reference, independent of straight length edits |
 
-The taper's length compensates its effect on the existing reed model's predicted pitch.
-The reference setup is a **0.6 mm tongue, 26 mm free length and mid-travel tuning plug**.
-With the model's empirical offset, the matched estimate is approximately **69.857 Hz**;
-it is not an independent retuning to nominal D2. The calculation includes reed compliance
-and the outlet end correction appropriate to the 10 mm opening. Frequency matching and
-model refinement must each remain within 0.1 cent.
+The build first solves the taper-compensated length, 876.096 mm, which matches the
+existing reed model's predicted pitch for the cylindrical reference. The reference setup is a **0.6 mm tongue, 26 mm free length and
+mid-travel tuning plug**. With the model's empirical offset, the matched estimate is
+approximately **69.857 Hz**; it is not an independent retuning to nominal D2. The calculation
+includes reed compliance and the outlet end correction appropriate to the 10 mm opening.
+Frequency matching and model refinement must each remain within 0.1 cent.
+
+A tapered print at that compensated length plays **E2** at the reference setting
+(ligature front edge 14 mm, plug mid-travel) and comfortable pressure: 200 cents above D2.
+The build treats this as a hardware offset. It solves the length at which the same reed
+model predicts a pitch 200 cents below the measured print, keeping the measured print's
+model pitch as the anchor rather than the model's absolute pitch. The model gives about
+1.3 cents per millimetre near this length, so 10 mm moves the pitch by roughly 13 cents.
+After printing, measure the new drone at the same setting. To correct it again, set
+`folded_measured_len` to its length and `folded_measured_cents` to its offset from D2
+(negative if flat), then rebuild.
 
 The model is lossless and does not predict pressure-dependent reed behaviour.
 Length cannot independently preserve air friction, acoustic compliance and inertance.
-For this diameter profile, the channel's air volume is approximately 1.44 times the
-cylindrical reference, and its distributed inertance approximately 0.92 times the reference.
+For this diameter profile and length, the channel's air volume is approximately 1.68 times
+the cylindrical reference, and its distributed inertance approximately 1.06 times the reference.
 These geometric estimates exclude the reed chamber; they are not predictions of playing
 pressure or pressure sensitivity.
 
 The disc is **101.2 mm in diameter and 23.6 mm thick**, with the unchanged **Ø20.1 × 50 mm**
 socket spigot. It prints disc-down, spigot-up, with a total height of 73.6 mm, within a
 250 × 210 mm bed. Turn spacing is sized for the 10 mm bore and 1.2 mm channel walls.
-The validated minimum separation between channel surfaces is 1.504 mm. Sampled
+The validated minimum separation between channel surfaces is 1.398 mm. Sampled
 main-bore radii agree with the linear taper within 0.001 mm, and the ruled ramp's
 centreline approximation differs by less than 0.001 mm in total length.
 Print the rigid body airtight in PETG with the same 5% gyroid profile used for the
 reference hardware. Preview internal crowns and the outlet bend for bridging; keep
 support material out of the airway.
 
+The bed face carries an engraved identification label, readable from below:
+**`length: 1018mm`** and **`d profile: 8 -> 10 mm`** (`profile: 8mm` for a constant bore).
+The text is 24 pt DejaVu Sans Condensed Bold (6.2 mm cap height), engraved 0.4 mm deep,
+and is generated from the built channel length and the `bore_d`/`bore_end_d` parameters.
+The build centres it on the disc and moves it away from the outlet bend until at least
+0.8 mm of floor remains between the glyphs and the airway. The 1.2 mm floor under the
+lower spiral is not thickened, so the engraved areas there leave 0.8 mm. If a line is too
+wide for the disc, it breaks after its colon onto a third line.
+
 [burdon_gen.py](burdon_gen.py) builds the folded part and is embedded as
 `generator (burdon_gen.py)`. Run from this directory:
 
 ```bash
-# Solve compensation, build/check, export the folded STL and save Burdon.FCStd
+# Solve compensation and hardware calibration, build/check, export the folded STL and save Burdon.FCStd
 flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/burdon_gen.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
 
 # Rebuild in memory and validate the saved folded geometry without saving
@@ -68,7 +91,7 @@ FOLDED_ACTION=check flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__f
 # Validate and export only the folded STL
 FOLDED_ACTION=export flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/burdon_gen.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
 
-# Include the constant-bore acoustic limiting case
+# Include the constant-bore and zero-offset calibration limiting cases
 FOLDED_ACTION=test flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/burdon_gen.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
 ```
 
@@ -120,6 +143,8 @@ The two connector-liner sections replace adhesive at the transverse body seams. 
 The liners require the enlarged-pocket body sections; they do not fit the original Ø12.2 mm pockets. Use the matching whole-section STLs and reload them in any existing slicer project.
 
 The whole tube sections print **outer hexagonal flat down**, with the projecting joint half resting on the bed. The two mating sections use opposite flats, as supplied in the print layouts. External flanks and joint rails need no supports; the internal round bore and sleeve-pocket crowns require small bridges. The round plug prints **reed-seat end down, narrow stem up**, 70 mm tall; the tuning tube prints **on either annular end**, 90 mm tall. Their bores are vertical, and the reed-seat transition slopes at 45 degrees. No steep exterior overhangs remain in the supplied print layouts.
+
+Each body section's bed flat carries an engraved label, readable from below: **`length: 768mm   profile: 8mm`**, generated from the straight `channel_len` and `bore_d`. It uses the folded drone's 24 pt DejaVu Sans Condensed Bold, engraved 0.4 mm deep, centred on the section's full-hexagon core away from the staggered joint halves. The flat leaves at least 3.5 mm of wall under the glyphs. The build regenerates the label as a static `...Label` feature cut from each section; the check reports a stale label after parameter edits until the next build.
 
 ### Print parts and plates
 

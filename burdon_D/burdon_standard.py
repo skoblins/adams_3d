@@ -21,6 +21,8 @@ except NameError:
 PATH = os.path.join(HERE, "Burdon.FCStd")
 V = App.Vector
 PREFIX = "Straight"
+LABEL_END_MARGIN = 5.0
+LABEL_EDGE_MARGIN = 1.0
 
 
 def require(condition, message):
@@ -279,6 +281,28 @@ class Builder:
         return obj
 
 
+def straight_label_text(doc):
+    lines = folded_namespace(doc)["label_lines"](scalar(doc, "nominal_length"), scalar(doc, "bore"), scalar(doc, "bore"))
+    return "   ".join(lines)
+
+
+def section_label(doc, core, sign):
+    """Bed-flat label cutter (flat at local y = -sign*body_af/2), centred on the section's full-hex core."""
+    ns = folded_namespace(doc)
+    af = scalar(doc, "body_af")
+    m = App.Matrix()
+    # Columns: text runs along +Z, glyph height across the flat, depth into the body.
+    m.A11, m.A12, m.A13 = 0, sign, 0
+    m.A21, m.A22, m.A23 = 0, 0, sign
+    m.A31, m.A32, m.A33 = 1, 0, 0
+    label = ns["label_cutter"]([straight_label_text(doc)],
+                               App.Placement(V(0, -sign*af/2, core.Center.z), App.Rotation(m)))
+    bb = label.BoundBox
+    require(bb.ZLength <= core.ZLength-2*LABEL_END_MARGIN, "Straight label is longer than the section core.")
+    require(bb.XLength <= af/math.sqrt(3)-2*LABEL_EDGE_MARGIN, "Straight label is wider than the bed flat.")
+    return label
+
+
 def make_geometry(doc):
     b = Builder(doc)
     p = "StraightParameters."
@@ -353,10 +377,17 @@ def make_geometry(doc):
                          f"({overlap_end}) - ({overlap_start})", upper=False)
             expression(clip, "Width", "2 * "+p+"body_af")
             core = b.boolean(side+f"SolidSectionCore{i+1}", "Common", tube, clip)
-            merged = b.boolean(side+f"Section{i+1}", "Fuse", merged, core)
+            merged = b.boolean(side+f"SolidSection{i+1}", "Fuse", merged, core)
+            sign = -1 if i == 0 else 1
+            doc.recompute()
+            label = b.add("Part::Feature", side+f"Section{i+1}Label")
+            label.Shape = section_label(doc, core.Shape.BoundBox, sign)
+            label.addProperty("App::PropertyString", "Text", "Label")
+            label.Text = straight_label_text(doc)
+            merged = b.cut(side+f"Section{i+1}", merged, label)
             print_start = start if i == 0 else (
                 f"({start}) + ({height}) * {i} / {count} - {p}seam_stagger / 2")
-            b.final(merged, f"straight-{side.lower()}-section-{i+1}", print_start, i == 0)
+            b.final(merged, f"straight-{side.lower()}-section-{i+1}", print_start, sign < 0)
     plug = b.cylinder("StockPlug", p+"spigot / 2", p+"stock_depth", "0 mm")
     stem = b.cylinder("StockPlugStem", p+"slide_od / 2", p+"glue_depth", p+"stock_depth")
     plug = b.boolean("StockPlugBlank", "Fuse", plug, stem)
@@ -512,11 +543,13 @@ def compound(parts):
 
 
 def check_overhangs(doc):
+    label_depth = folded_namespace(doc)["LABEL_DEPTH"]
     for plate in (doc.StraightPrintLower, doc.StraightPrintUpper):
         for link in plate.Group:
             item = shape(link)
             for face in item.Faces:
-                if face.BoundBox.ZMax < 0.02:
+                # Bed-face label pockets only bridge their 0.4 mm depth.
+                if face.BoundBox.ZMax < label_depth+0.02:
                     continue
                 points, triangles = face.tessellate(0.05)
                 flagged = 0.0
@@ -539,6 +572,9 @@ def check_overhangs(doc):
                             internal_crown = outward.dot(radial) < 0
                 require(flagged <= 0.1 or internal_crown,
                         f"{link.Label}: unexpected >45-degree overhang on {type(face.Surface).__name__}.")
+            if not link.LinkedObject.Insert:
+                require(any(abs(f.BoundBox.ZMin-label_depth) < 1e-6 and abs(f.BoundBox.ZMax-label_depth) < 1e-6
+                            for f in item.Faces), f"{link.Label}: label is not on the bed face.")
             print(f"PASS {link.LinkedObject.Label}: no steep exterior overhang; round bore crowns allowed")
 
 
@@ -656,6 +692,18 @@ def check(doc):
             "Expected one whole socket plug and one whole tuning tenon.")
     for obj in parts:
         require(obj.Shape.isValid() and len(obj.Shape.Solids) == 1, f"{obj.Label}: invalid or disconnected part.")
+    text = straight_label_text(doc)
+    depth = folded_namespace(doc)["LABEL_DEPTH"]
+    for obj in parts:
+        if obj.Insert:
+            continue
+        label = doc.getObject(obj.Name+"Label")
+        solid = doc.getObject(obj.Name.replace("Section", "SolidSection"))
+        require(label is not None and label.Text == text, f"{obj.Label}: label is missing or stale; run build.")
+        removed = solid.Shape.Volume-obj.Shape.Volume
+        require(abs(removed-label.Shape.Volume*depth/(depth+0.01)) < 1e-3,
+                f"{obj.Label}: label is not fully engraved into the bed flat.")
+        print(f"PASS {obj.Label}: '{text}' engraved {depth:g} mm deep ({removed:.1f} mm3)")
     insert_seal_pairs = {
         frozenset(("StraightPlug", "StraightPlugSeal")),
         frozenset(("StraightTenon", "StraightTenonSeal")),

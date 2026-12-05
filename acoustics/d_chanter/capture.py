@@ -159,7 +159,7 @@ def extract_geometry(root, output):
                 geometry[key] = {
                     "leaf_profile": profile,
                     "leaf_profile_method": "actual Body002 slices; endpoint samples inset 0.001 mm",
-                    "leaf_root_end": "z=0 (thick end); effective clamp extent is unknown",
+                    "leaf_root_end": "z=leaf_len (thick end); effective clamp extent is unknown",
                     "inner_channel_radius_m": num(vs.d_inner) / 1000,
                     "outer_radius_m": num(vs.d_outer) / 1000,
                     "nominal_tip_gap_m": num(vs.leaf_gap) / 1000,
@@ -167,8 +167,8 @@ def extract_geometry(root, output):
                     "effective_window_width_m": None, "insertion_depth_m": None,
                     "construction_note": (
                         "d_inner/d_outer drive radii. Leaf is displayed at y=-13 mm, not assembled. "
-                        "Sketch010 binds tip thickness and length, but its root thickness is fixed "
-                        "sketch geometry, not an expression on leaf_start_thickness."
+                        "Sketch010 binds root thickness to leaf_start_thickness, tip thickness "
+                        "to leaf_end_thickness, and length to leaf_len."
                     ),
                     "solids": signatures(doc, ("Body", "Body001", "Body002", "Body003", "Body004")),
                 }

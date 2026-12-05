@@ -13,10 +13,10 @@ flatpak run --command=freecadcmd org.freecad.FreeCAD
 Python scripts cannot be passed as positional arguments directly. Instead, use:
 
 ```bash
-flatpak run --command=freecadcmd org.freecad.FreeCAD -c "exec(open('/path/to/script.py').read())"
+flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '/absolute/path/to/script.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
 ```
 
-Because of this, `__file__` is not available when scripts run via `exec()`. Scripts should handle both cases using a `try/except NameError` block to resolve `_SCRIPT_DIR`.
+Set `__file__` when executing scripts so they can resolve their own directory.
 
 # Project structure
 

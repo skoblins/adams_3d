@@ -72,6 +72,7 @@ Check fit, leakage, reed starting and pitch on the printed instrument.
 ## Twin reed
 
 The printed twin reed has separate chambers, tables, windows, tongues and snap-on ligatures for the two voices.
+Both C-clip ligatures have a **16.8 mm opening gap**.
 The D tongue is 9 x 38 mm; the G/A tongue is 6.5 x 33 mm. Both nominal tongue thicknesses are 0.6 mm, with
 nominal free lengths of 28 mm and 22 mm. Both lay tips have a 1.2 mm gap, using the normalized stroik
 quadratic-Bezier table profile scaled to each voice's lay span. The other reed, plug, socket and pipe

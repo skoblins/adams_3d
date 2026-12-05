@@ -92,16 +92,17 @@ Labels sit at Z=0 flush with each leaf bottom, rotated 90° to use the long axis
 
 ## FreeCAD runtime
 
-Currently installed via **snap**:
+The generator uses the **FreeCAD Flatpak** (`org.freecad.FreeCAD`):
 ```bash
-freecad.cmd -c "exec(open('script.py').read())"  # headless
-freecad                                            # GUI
+flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '/absolute/path/to/script.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
+flatpak run org.freecad.FreeCAD  # GUI
 ```
 
 ## VarSet defaults (from FCStd)
 
 | Variable | Default | Type |
 |---|---|---|
+| `air_window_half_width` | 2.14149 mm | Length |
 | `d_inner` | 4.00 mm | Length |
 | `d_outer` | 4.80 mm | Length |
 | `d_outer_plug` | 6.05 mm | Distance |
@@ -112,3 +113,14 @@ freecad                                            # GUI
 | `plug_inner_start` | 4.00 mm | Distance |
 | `plug_len` | 15.00 mm | Distance |
 | `plug_outer_start` | 4.50 mm | Distance |
+
+The reed air-window half-width is an explicit VarSet parameter; adjust it
+independently when changing the reed profile. Its longitudinal position scales
+with `leaf_len`. The plug loft sections use the body's XY origin plane with
+expression-driven Z offsets, and the cap section is defined from the VarSet
+radii rather than generated solid edges.
+
+The leaf tapers from `leaf_end_thickness` at the free tip (`z=0`) to
+`leaf_start_thickness` at the plug-side root (`z=leaf_len`). Sketch010 has named
+`TipThickness` and `RootThickness` constraints linked to those VarSet parameters;
+the default profile rises from 0.2 mm to 1.2 mm over 28 mm.

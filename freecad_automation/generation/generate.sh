@@ -2,7 +2,7 @@
 # Generate STL exports from stroik/stroik.FCStd.
 #
 # Usage: ./generate.sh <target> [target ...]
-#   targets: reeds, leafs, box, lid, reed_box, reed_lid
+#   targets: reeds, leafs, leaf_matrix, reed_matrix, box, lid, reed_box, reed_lid, ring
 #
 # The "box" target runs a 3-phase pipeline:
 #   1. box_prepare.py  — collect pockets, write row args (single process)
@@ -13,7 +13,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 run_freecad() {
-    freecad.cmd "$@"
+    FREECAD_AUTOMATION_SCRIPT="$1" flatpak run --command=freecadcmd org.freecad.FreeCAD \
+        -c "import os; __file__ = os.environ['FREECAD_AUTOMATION_SCRIPT']; exec(compile(open(__file__).read(), __file__, 'exec'))"
 }
 
 VALID="reeds leafs leaf_matrix reed_matrix box lid reed_box reed_lid ring"
@@ -42,7 +43,7 @@ run_box_pipeline() {
     local display="$2"
     echo "=== ${display}: phase 1/3 — preparing row data ==="
     local prepare_output
-    prepare_output=$(BOX_MODE="$mode" run_freecad -c "exec(open('${SCRIPT_DIR}/box_prepare.py').read())" 2>&1)
+    prepare_output=$(BOX_MODE="$mode" run_freecad "${SCRIPT_DIR}/box_prepare.py" 2>&1)
     echo "$prepare_output"
 
     # Extract manifest path from last line: MANIFEST=/tmp/...
@@ -74,7 +75,7 @@ for box in m['boxes']:
         label=$(basename "$args_file" .pkl)
         echo "  Starting row worker: $label"
         ROW_WORKER_ARGS="$args_file" ROW_WORKER_OUTPUT="$brep_file" \
-            run_freecad -c "exec(open('${SCRIPT_DIR}/_row_worker.py').read())" &
+            run_freecad "${SCRIPT_DIR}/_row_worker.py" &
         ROW_PIDS+=($!)
         ROW_LABELS+=("$label")
     done <<< "$row_data"
@@ -115,7 +116,7 @@ for arg in "$@"; do
         lid)   script="lid.py"  ;;
         reed_lid)
             echo "=== Starting: reed_lid ==="
-            BOX_MODE=stroik run_freecad -c "exec(open('${SCRIPT_DIR}/lid.py').read())" &
+            BOX_MODE=stroik run_freecad "${SCRIPT_DIR}/lid.py" &
             PIDS[reed_lid]=$!
             continue
             ;;
@@ -134,7 +135,7 @@ for arg in "$@"; do
             ;;
     esac
     echo "=== Starting: $arg (${script}) ==="
-    run_freecad -c "exec(open('${SCRIPT_DIR}/${script}').read())" &
+    run_freecad "${SCRIPT_DIR}/${script}" &
     PIDS[$arg]=$!
 done
 

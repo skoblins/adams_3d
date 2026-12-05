@@ -17,6 +17,10 @@ These are geometric/acoustic starting parameters, not a guarantee of matching pl
 
 ## Folded musette drone
 
+The separate [fixed 876.096 mm round musette D sibling](../burdon_D_876mm/README.md)
+is the preferred hardware-tested length with the current D drone reed.
+This project's 1017.763 mm version is retained for independent experiments.
+
 The single-voice folded channel is **1017.763 mm** long from the reed-seat face to the open outlet.
 The length is calibrated from a hardware pitch measurement so that the drone plays D2 at the
 documented reed setting.

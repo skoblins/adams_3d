@@ -34,6 +34,8 @@ d: 7.33 ->
 The current label clears the airway by **0.865 mm**. The body is generated from
 the embedded folded-geometry snapshot and checked for channel dimensions,
 wall separation, labels, open ports and socket fit.
+The upper disc face is also engraved **`A`**, upright, in 24 pt text
+0.4 mm deep, with at least 0.8 mm of backing.
 
 ## Paired reed and measured reference arrangement
 
@@ -95,6 +97,7 @@ at low, normal and high bag pressure.
   export.
 - [`acoustics.py`](acoustics.py): coupled pitch/resistance solver and checks.
 - [`test_acoustics.py`](test_acoustics.py): acoustic regression tests.
+- [`pitch_labels.py`](../burdon_D/pitch_labels.py): shared, embedded pitch engraving.
 - `burdon (Meshed).stl`: binary print-ready STL, mesh tolerance
   **0.025 mm / 2 degrees**, `Relative=False`.
 

@@ -18,6 +18,10 @@ The outside wall is nominally 2 mm thick. Its round spigot is 28.1 mm in diamete
 and 40 mm long. That leaves 10 mm of the socket's 50 mm sleeve unused while keeping
 the same 28.4 mm bore; the diametral clearance is 0.3 mm.
 The sealed head shell is retained; the tuning spirals are exposed.
+The upper face is engraved **`D G/A`** in 24 pt text, 0.4 mm deep, with at
+least 0.8 mm of backing and clearance from both airways and outlet pipes.
+The installed G3 spiral can obscure the marking; it is readable with that
+pipe removed.
 
 The D channel follows a 1.4-turn expanding spiral inside the head, from a 9.4 mm to
 24 mm centreline radius at z = 5.2 mm. A tangent-matched cubic turn continues the
@@ -88,8 +92,8 @@ That calibration is not a measurement of this twin-reed instrument.
 
 ## Print files
 
-The `*(Meshed).stl` files are binary STL, already in print orientation, meshed at 0.025 mm linear deflection.
-Angular deflection is 4° for the body and 2° for the other parts.
+The `*(Meshed).stl` files are binary STL, already in print orientation, meshed at 0.025 mm linear deflection
+and 2° angular deflection.
 
 | Part | Orientation / notes |
 |---|---|
@@ -152,3 +156,20 @@ have no corresponding solid interference.
 D3/G3 assembly, the print layout, the `VarSet`, and the embedded `musette_gen.py` generator. The generator
 stores the channel geometry, pitch targets and acoustic calibration; `build(P)` returns the pipe
 shapes, hole positions, compact-coil dimensions and covered-hole model estimates.
+
+The embedded [musette generator](musette_gen.py) and
+[pitch-build wrapper](pitch_gen.py) regenerate the head engraving using the
+shared [pitch-label generator](../burdon_D/pitch_labels.py). From this directory,
+with the GUI document closed:
+
+```bash
+# Rebuild the head, save the document and export all print-layout STLs
+flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/pitch_gen.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
+
+# Reopen and verify the saved head and exported STLs
+flatpak run --env=MUSETTE_ACTION=check --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/pitch_gen.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
+```
+
+`MUSETTE_ACTION=export` verifies the saved head and exports the print-layout
+meshes. Reload the regenerated head STL in `rackett.3mf` before slicing; the
+slicer project is a snapshot.

@@ -31,6 +31,8 @@ d: 7.77 ->
 
 The engraving clears the airway by **10.24 mm**. The compatible F reed has an
 8 mm bore through its tail and a 9.7 mm OD tail for the existing seat.
+The upper disc face is also engraved **`F`**, upright, in 24 pt text
+0.4 mm deep, with at least 0.8 mm of backing.
 
 ## Acoustic design
 
@@ -62,7 +64,9 @@ The [FreeCAD document](Burdon.FCStd) contains the body, parameters, hidden
 centreline, embedded sources and reference snapshots, and print mesh.
 [`burdon_gen.py`](burdon_gen.py) builds and checks geometry and export;
 [`acoustics.py`](acoustics.py) and [`test_acoustics.py`](test_acoustics.py)
-contain the model and regressions. If creating the document from scratch, the
+contain the model and regressions. The shared
+[`pitch_labels.py`](../burdon_D/pitch_labels.py) source is embedded in the
+document. If creating the document from scratch, the
 generator reads the preserved D snapshot from `burdon_A/Burdon.FCStd`; subsequent
 builds use the F document's own snapshot.
 

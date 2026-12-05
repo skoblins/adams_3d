@@ -100,6 +100,15 @@ def label_cutter(lines, placement):
     return solids
 
 
+def pitch_namespace(doc, action):
+    path = os.path.join(HERE, "pitch_labels.py")
+    with open(path, encoding="utf-8") as handle:
+        source = handle.read()
+    ns = {"__name__": "pitch_label_loader"}
+    exec(compile(source, path, "exec"), ns)
+    return ns["load"](doc, action, source)
+
+
 def parameters(doc):
     vs = doc.VarSet
     if "folded_reference_len" not in vs.PropertiesList:
@@ -613,6 +622,9 @@ def main():
             require(abs(p["channel_len"]-solved) < 0.01, "Rebuild folded acoustic compensation.")
         spine, channel, part, info = build(p)
         validate(p, spine, channel, part, info)
+        pitch = pitch_namespace(doc, action)
+        part = pitch["top_pitch"](part, "D", label_faces, info["zT"],
+                                  (0, p["start_arc_r"]), info["Rd"], info["cutter"])
         baseline, _ = reference(model, original_length)
         matched = frequency(dict(p, channel_len=compensated), model, original_length)
         refined = frequency(dict(p, channel_len=compensated), model, original_length, 4096)

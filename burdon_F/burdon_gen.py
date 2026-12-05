@@ -21,6 +21,15 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def pitch_namespace(doc, action):
+    path = os.path.join(HERE, "..", "burdon_D", "pitch_labels.py")
+    with open(path, encoding="utf-8") as handle:
+        source = handle.read()
+    ns = {"__name__": "pitch_label_loader"}
+    exec(compile(source, path, "exec"), ns)
+    return ns["load"](doc, action, source)
+
+
 def namespace(source, name):
     ns = {"__name__": name, "__file__": os.path.join(HERE, name+".py")}
     tree = ast.parse(source)
@@ -145,7 +154,7 @@ def place_label(geometry, lines, info, p):
     raise ValueError("24 pt F label does not fit the compact disc with the required airway clearance.")
 
 
-def geometry_build(doc, p):
+def geometry_build(doc, p, action):
     geometry = namespace(doc.GeometryGenerator.Text, "folded_geometry")
     # The shared builder engraves a label; use a small provisional mark, then
     # reconstruct its unengraved outer-minus-airway solid for compact labelling.
@@ -160,6 +169,9 @@ def geometry_build(doc, p):
                 label_shift=math.hypot(x, y), label_angle=angle)
     geometry["label_lines"] = lambda *args: lines
     geometry["validate"](p, spine, channel, part, info)
+    pitch = pitch_namespace(doc, action)
+    part = pitch["top_pitch"](part, "F", geometry["label_faces"], info["zT"],
+                              (0, p["start_arc_r"]), info["Rd"], info["cutter"])
     radius = info["Rd"]+abs(p["start_arc_r"])+1
     z = info["zT"]+0.01
     insertion = part.common(Part.makeBox(2*radius, 2*radius, p["spigot_len"],
@@ -218,7 +230,7 @@ def main():
         else:
             p = json.loads(doc.Burdon.BuildParameters)
             acoustic_info = acoustic["verify"](reference["drone"], p, model, reference_model)
-        geometry, spine, part, info = geometry_build(doc, p)
+        geometry, spine, part, info = geometry_build(doc, p, action)
         if action == "build":
             vs = doc.VarSet
             for key, value in p.items():

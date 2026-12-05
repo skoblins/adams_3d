@@ -34,6 +34,8 @@ hardware checks. The D geometry and reed remain independent.
   engraving depth: **0.4 mm**.
 - Label placement clears the outlet and preserves at least **0.8 mm** to
   the airway. The floor is not thickened for engraving.
+- Upper disc face: **`D`**, upright, 24 pt and 0.4 mm deep, with at least
+  0.8 mm of backing.
 
 ## Files and regeneration
 
@@ -48,6 +50,7 @@ than silently changing the length.
 
 `Generator` embeds this sibling script. `GeometryGenerator` embeds a snapshot
 of the shared [folded geometry and label helpers](../burdon_D/burdon_gen.py).
+The [pitch-label generator](../burdon_D/pitch_labels.py) is embedded separately.
 Builds of an existing sibling document use that embedded snapshot, not the
 experimental drone's current script or the reed's acoustic model. The
 experimental project is read only when creating a document from scratch.

@@ -303,6 +303,17 @@ def section_label(doc, core, sign):
     return label
 
 
+def section_pitch_label(doc, core, sign):
+    ns = folded_namespace(doc)
+    af = scalar(doc, "body_af")
+    m = App.Matrix()
+    m.A11, m.A12, m.A13 = 0, -sign, 0
+    m.A21, m.A22, m.A23 = 0, 0, -sign
+    m.A31, m.A32, m.A33 = 1, 0, 0
+    return ns["label_cutter"](["D"],
+                              App.Placement(V(0, sign*af/2, core.Center.z), App.Rotation(m)))
+
+
 def make_geometry(doc):
     b = Builder(doc)
     p = "StraightParameters."
@@ -384,7 +395,12 @@ def make_geometry(doc):
             label.Shape = section_label(doc, core.Shape.BoundBox, sign)
             label.addProperty("App::PropertyString", "Text", "Label")
             label.Text = straight_label_text(doc)
-            merged = b.cut(side+f"Section{i+1}", merged, label)
+            merged = b.cut(side+f"BedLabeledSection{i+1}", merged, label)
+            pitch = b.add("Part::Feature", side+f"Section{i+1}PitchLabel")
+            pitch.Shape = section_pitch_label(doc, core.Shape.BoundBox, sign)
+            pitch.addProperty("App::PropertyString", "Text", "Label")
+            pitch.Text = "D"
+            merged = b.cut(side+f"Section{i+1}", merged, pitch)
             print_start = start if i == 0 else (
                 f"({start}) + ({height}) * {i} / {count} - {p}seam_stagger / 2")
             b.final(merged, f"straight-{side.lower()}-section-{i+1}", print_start, sign < 0)
@@ -501,6 +517,12 @@ def sync_folded(doc):
     saved = json.loads(obj.SharedBuildParameters) if "SharedBuildParameters" in obj.PropertiesList else defaults
     if saved != current:
         spine, channel, shape, info = ns["build"](current)
+        if doc.getObject("PitchLabelGenerator") is None:
+            raise ValueError("Build the folded drone to embed its pitch label generator.")
+        pitch = {"__name__": "pitch_label_library"}
+        exec(compile(doc.PitchLabelGenerator.Text, "embedded pitch_labels.py", "exec"), pitch)
+        shape = pitch["top_pitch"](shape, "D", ns["label_faces"], info["zT"],
+                                   (0, current["start_arc_r"]), info["Rd"], info["cutter"])
         require(shape.isValid() and len(shape.Solids) == 1, "Rebuilt folded Burdon is not a valid single solid.")
         require(info["min_wall"] >= current["wall"]-1e-4, "Rebuilt folded Burdon has insufficient channel separation.")
         obj.Shape = shape
@@ -698,11 +720,13 @@ def check(doc):
         if obj.Insert:
             continue
         label = doc.getObject(obj.Name+"Label")
+        pitch = doc.getObject(obj.Name+"PitchLabel")
         solid = doc.getObject(obj.Name.replace("Section", "SolidSection"))
         require(label is not None and label.Text == text, f"{obj.Label}: label is missing or stale; run build.")
+        require(pitch is not None and pitch.Text == "D", f"{obj.Label}: pitch label is missing; run build.")
         removed = solid.Shape.Volume-obj.Shape.Volume
-        require(abs(removed-label.Shape.Volume*depth/(depth+0.01)) < 1e-3,
-                f"{obj.Label}: label is not fully engraved into the bed flat.")
+        require(abs(removed-(label.Shape.Volume+pitch.Shape.Volume)*depth/(depth+0.01)) < 1e-3,
+                f"{obj.Label}: labels are not fully engraved into the flats.")
         print(f"PASS {obj.Label}: '{text}' engraved {depth:g} mm deep ({removed:.1f} mm3)")
     insert_seal_pairs = {
         frozenset(("StraightPlug", "StraightPlugSeal")),

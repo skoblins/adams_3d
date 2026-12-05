@@ -20,6 +20,15 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def pitch_namespace(doc, action):
+    path = os.path.join(HERE, "..", "burdon_D", "pitch_labels.py")
+    with open(path, encoding="utf-8") as handle:
+        source = handle.read()
+    ns = {"__name__": "pitch_label_loader"}
+    exec(compile(source, path, "exec"), ns)
+    return ns["load"](doc, action, source)
+
+
 def geometry_namespace(source):
     ns = {"__name__": "fixed_folded_geometry",
           "__file__": os.path.join(HERE, "geometry.py")}
@@ -105,6 +114,9 @@ def main():
         p = parameters(doc, ns)
         spine, channel, part, info = ns["build"](p)
         ns["validate"](p, spine, channel, part, info)
+        pitch = pitch_namespace(doc, action)
+        part = pitch["top_pitch"](part, "D", ns["label_faces"], info["zT"],
+                                  (0, p["start_arc_r"]), info["Rd"], info["cutter"])
         if action == "build":
             doc.Burdon.Shape = part
             doc.Burdon.Label = "Round musette D - 876.096 mm"

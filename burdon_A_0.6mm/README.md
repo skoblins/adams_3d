@@ -43,6 +43,8 @@ d: 6.61 ->
 Displayed dimensions are rounded for readability; the geometry retains the
 precision shown in the table. Labels preserve at least 0.8 mm to the airway;
 the current placement has **0.934 mm** clearance, without floor thickening.
+The upper disc face is also engraved **`A`**, upright, in 24 pt text
+0.4 mm deep, with at least 0.8 mm of backing.
 
 ## Pressure and airflow design rationale
 
@@ -84,6 +86,7 @@ closing-pressure proxies.
 - [burdon_gen.py](burdon_gen.py): geometry, label placement, saving and export.
 - [acoustics.py](acoustics.py): relative pitch/resistance solve and checks.
 - [test_acoustics.py](test_acoustics.py): focused solver regressions.
+- [pitch_labels.py](../burdon_D/pitch_labels.py): shared, embedded pitch engraving.
 - `burdon (Meshed).stl`: binary, print-ready STL (git-ignored).
 
 The A document embeds its D geometry/reed source and parameter snapshots.

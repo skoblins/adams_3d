@@ -81,6 +81,8 @@ The build centres it on the disc and moves it away from the outlet bend until at
 0.8 mm of floor remains between the glyphs and the airway. The 1.2 mm floor under the
 lower spiral is not thickened, so the engraved areas there leave 0.8 mm. If a line is too
 wide for the disc, it breaks after its colon onto a third line.
+The upper disc face also carries an upright **`D`**, engraved 0.4 mm deep
+in the same 24 pt font with at least 0.8 mm of backing.
 
 [burdon_gen.py](burdon_gen.py) builds the folded part and is embedded as
 `generator (burdon_gen.py)`. Run from this directory:
@@ -152,6 +154,9 @@ Each body section's bed flat carries an engraved label, readable from below: **`
 
 ### Print parts and plates
 
+Each section also has an upright **`D`** engraved 0.4 mm deep on the flat
+opposite its bed-face length/profile label.
+
 The document has two independent MK4 layouts, `StraightPrintLower` and `StraightPrintUpper`, with **eight lower parts and eight upper parts**. Toggle one layout at a time; the two plate layouts occupy the same XY space. Whole body sections lie flat; inserts and seals stand upright. Every part contacts the bed, with at least 4 mm plate-edge clearance on a 250 × 210 mm bed. STL coordinates preserve the plate positions.
 
 | Plate | STL names, all suffixed ` (Meshed).stl` |
@@ -172,6 +177,9 @@ Print the rigid parts in PETG and the eight Burdon seal sections in flexible TPU
 ## Model and scripts
 
 [burdon_standard.py](burdon_standard.py) builds the straight pipe as native Part prisms, cylinders, a cone, clipping boxes and booleans. Geometry is expression-driven by `StraightParameters`, whose shared dimensions reference `VarSet`. `StraightParts` holds the sections, inserts and separate liners; `StraightAssembled` shows their playing positions, and the two `StraightPrint…` groups hold their print orientations. The script is also embedded as `generator (burdon_standard.py)`.
+
+The shared [pitch-label generator](pitch_labels.py) is embedded in the
+document and checks the round label's depth and remaining backing.
 
 Changing the shared inlet bore, straight length or seal parameters updates the straight geometry on recompute. Run **build** to regenerate section counts/plate layouts, then export again. Folded synchronisation uses `folded_channel_len`, not the straight `channel_len`; editing straight length does not resize the folded channel. Shared inlet-bore or interface edits also require a folded build to solve compensation and export its mesh. The straight-pipe exporter does not regenerate the folded mesh.
 

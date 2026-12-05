@@ -47,6 +47,20 @@ class AcousticTests(unittest.TestCase):
             self.acoustic["verify"](
                 self.reference["drone"], candidate, self.model, self.reference_model)
 
+    def test_compact_plug_is_modeled_at_its_own_setting(self):
+        settings = self.reference["settings"]
+        fundamental = self.acoustic["fundamental"]
+        self.assertAlmostEqual(fundamental(self.reference["drone"], self.reference_model),
+                               89.170975, places=5)
+        first, last = settings["plug_travel"]
+        nominal = fundamental(self.candidate, self.model)
+        self.assertLess(fundamental(self.candidate, self.model, plug_position=last), nominal)
+        self.assertGreater(fundamental(self.candidate, self.model, plug_position=first), nominal)
+        for key in ("plug_position", "plug_cavity_d"):
+            with self.subTest(key=key):
+                wrong = dict(self.model, **{key: self.reference_model[key]})
+                self.assertGreater(abs(fundamental(self.candidate, wrong)-nominal), 0.1)
+
     def test_invalid_channel_and_uniform_bore_limit(self):
         with self.assertRaisesRegex(ValueError, "Invalid"):
             self.acoustic["resistance"](dict(self.candidate, channel_len=0), self.model["P"])

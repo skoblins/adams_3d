@@ -8,14 +8,28 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def reed_model(source, parameters):
+def reed_model(source, parameters, plug_position, plug_cavity_d, chamber_transitions=None):
     tree = ast.parse(source)
-    names = {"_A", "_zin", "tongue_props", "tuning_ranges"}
+    names = {"_A", "_zin", "tongue_props"}
     nodes = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in names]
-    ns = {"math": math, "P": parameters}
+    ns = dict(math=math, P=parameters, plug_position=plug_position,
+              plug_cavity_d=plug_cavity_d, chamber_transitions=chamber_transitions)
     exec(compile(ast.Module(body=nodes, type_ignores=[]), "reference reed acoustics", "exec"), ns)
     require(names <= ns.keys(), "Reference reed acoustic helpers are missing.")
     return ns
+
+
+def paired_models(source, reference):
+    settings = reference["settings"]
+    d = dict(reference["reed"], free_len_nom=settings["d_free_length"],
+             lay_tip_gap=settings["d_actual_tip_gap"])
+    a = dict(reference["a_reed"], free_len_nom=settings["free_length"],
+             lay_tip_gap=settings["actual_tip_gap"])
+    # Effective minor bore and 45-degree transitions of the compact CAD chamber.
+    cavity = a["thread_d"]-5*math.sqrt(3)/8*a["thread_pitch"]+2*a["thread_offset"]
+    transitions = ((a["chamber_d"]-a["bore_d"])/2, (cavity-a["chamber_d"])/2)
+    return (reed_model(source, a, settings["plug_position"], cavity, transitions),
+            reed_model(source, d, settings["d_plug_position"], 15.0))
 
 
 def taper_integral(length, first, last, power):
@@ -54,14 +68,27 @@ def impedance(f, p, model, segments):
 def residual(f, p, model, segments=1024, free_length=None, plug_position=None):
     rp, area, zin = model["P"], model["_A"], model["_zin"]
     L = rp["free_len_nom"] if free_length is None else free_length
-    x = sum(model["tuning_ranges"](rp)[0])/2 if plug_position is None else plug_position
+    x = model["plug_position"] if plug_position is None else plug_position
     C, fr, _ = model["tongue_props"](L, rp["tongue_t"], rp)
     require(f > 0 and abs(f-fr) > 1e-6, "Frequency at reed resonance pole.")
     k = 2*math.pi*f/rp["c"]
     win = (rp["window_z0"]+rp["window_z1"])/2
-    Z = zin(None, area(15), x/1000, k, rp) if x > 0 else None
-    Z = zin(Z, area(rp["chamber_d"]), (rp["table_end"]-win)/1000, k, rp)
-    downstream = zin(impedance(f, p, model, segments), area(rp["chamber_d"]), win/1000, k, rp)
+    cavity = model["plug_cavity_d"]
+    Z = zin(None, area(cavity), x/1000, k, rp) if x > 0 else None
+    downstream = impedance(f, p, model, segments)
+    inlet_run, plug_run = model["chamber_transitions"] or (0, 0)
+    chamber = rp["chamber_d"]
+    require(0 <= inlet_run < win and 0 <= plug_run < rp["table_end"]-win,
+            "Reed chamber transitions overlap its window.")
+    if model["chamber_transitions"] is not None:
+        count = segments//16
+        for i in range(count):
+            u = (i+0.5)/count
+            Z = zin(Z, area(cavity+(chamber-cavity)*u), plug_run/count/1000, k, rp)
+            downstream = zin(downstream, area(rp["bore_d"]+(chamber-rp["bore_d"])*u),
+                             inlet_run/count/1000, k, rp)
+    Z = zin(Z, area(chamber), (rp["table_end"]-win-plug_run)/1000, k, rp)
+    downstream = zin(downstream, area(chamber), (win-inlet_run)/1000, k, rp)
     return (1/Z+1/downstream+1j*2*math.pi*f*C/(1-(f/fr)**2)).imag
 
 

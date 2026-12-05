@@ -37,6 +37,45 @@ def property_number(value, key):
     return value.Value if hasattr(value, "Value") else value
 
 
+def compact_reed(reference):
+    rp, settings = reference["reed"], reference["settings"]
+    settings = dict(settings)
+    # Original snapshots recorded the D plug position as the shared setting.
+    settings.setdefault("d_plug_position", settings["plug_position"])
+    scale = settings["tongue_scale"]
+    a = dict(rp, shoulder_od=14.4, body_od=13.0, chamber_d=8.6, table_d=5.8,
+             table_end=33.5, thread_d=12.0, thread_pitch=1.25, thread_len=12.0,
+             plug_od=14.4, plug_shank=10.5, plug_head=3.0, lig_od=16.2)
+    # Keep the D clip's nominal opening/body ratio and the 0.2 mm fit allowance.
+    a["lig_gap"] = (rp["lig_gap"]+0.2)*a["body_od"]/rp["body_od"]-0.2
+    root = a["shoulder_len"]+(a["shoulder_od"]-a["body_od"])/2
+    d_root = settings["d_placements"]["Tongue"]["position"][2]
+    for key in ("tongue_len", "tongue_w", "tongue_t", "window_w",
+                "table_tongue_len", "table_overrun", "lay_tip_gap"):
+        a[key] = rp[key]*scale
+    for key in ("lay_start", "window_z0", "window_z1"):
+        a[key] = root+(rp[key]-d_root)*scale
+    a["free_len_min"] = root+a["tongue_len"]-a["lay_start"]
+    a["free_len_max"] = a["tongue_len"]-a["lig_h"]
+    a["free_len_nom"] = settings["free_length"]
+    a["tongue_variants"] = [a["tongue_t"]]
+
+    # The captured reed CAD has a 1.5 mm collar allowance and two lead-in chamfers.
+    ztop = a["table_end"]+1.5+a["thread_len"]
+    first = ztop-a["plug_shank"]-a["table_end"]+0.2
+    last = ztop-2.0-3*a["thread_pitch"]-a["table_end"]
+    x = (first+last)/2
+    groove_start = a["table_end"]+2.5
+    angle = 360*(a["table_end"]+x-groove_start)/a["thread_pitch"]
+    placements = json.loads(json.dumps(settings["d_placements"]))
+    placements["Tongue"]["position"] = [a["table_d"], 0, root]
+    placements["Ligature"]["position"][2] = root+settings["root_to_ligature_far"]-a["lig_h"]
+    placements["Plug"] = dict(position=[0, 0, a["table_end"]+x],
+                             quaternion=list(App.Rotation(App.Vector(0, 0, 1), angle).Q))
+    settings.update(placements=placements, plug_position=x, plug_travel=[first, last])
+    return dict(reference, a_reed=a, settings=settings)
+
+
 def create():
     parent = os.path.join(HERE, "..")
     d = App.openDocument(os.path.join(parent, "burdon_D_876mm", "Burdon.FCStd"))
@@ -55,7 +94,6 @@ def create():
             if key in d.VarSet.PropertiesList:
                 rp[key] = property_number(getattr(d.VarSet, key), key)
         tongue_box = Part.getShape(d.Tongue).optimalBoundingBox()
-        ligature_box = Part.getShape(d.Ligature).optimalBoundingBox()
         placements = {name: dict(position=list(d.getObject(name).Placement.Base),
                                  quaternion=list(d.getObject(name).Placement.Rotation.Q))
                       for name in ("Tongue", "Ligature", "Plug")}
@@ -68,24 +106,9 @@ def create():
         u = (tongue_box.ZMax-rp["lay_start"])/(z0+rp["table_tongue_len"]-rp["lay_start"])
         effective_gap = rp["lay_tip_gap"]*(2*u+u*u)/3
         scale = 2/3
-        a_rp = dict(rp)
-        for key in ("tongue_len", "tongue_w", "tongue_t", "window_w",
-                    "table_tongue_len", "table_overrun"):
-            a_rp[key] = rp[key]*scale
-        for key in ("lay_start", "window_z0", "window_z1"):
-            a_rp[key] = z0+(rp[key]-z0)*scale
-        a_rp["free_len_min"] = z0+a_rp["tongue_len"]-a_rp["lay_start"]
-        a_rp["free_len_max"] = a_rp["tongue_len"]-a_rp["lig_h"]
-        a_rp["free_len_nom"] = free_length*scale
-        a_rp["lay_tip_gap"] = rp["lay_tip_gap"]*scale
-        if "tongue_variants" in rp:
-            a_rp["tongue_variants"] = tuple(value*scale for value in rp["tongue_variants"])
-        a_placements = json.loads(json.dumps(placements))
-        a_placements["Ligature"]["position"][2] = (
-            root_z+root_to_ligature_far*scale-rp["lig_h"])
         settings = dict(
             free_length=free_length*scale, plug_position=plug_position,
-            actual_tip_gap=effective_gap*scale, placements=a_placements,
+            actual_tip_gap=effective_gap*scale,
             d_free_length=free_length, d_actual_tip_gap=effective_gap,
             d_root_to_ligature_far=root_to_ligature_far,
             root_to_ligature_far=root_to_ligature_far*scale,
@@ -95,8 +118,8 @@ def create():
     doc = App.newDocument("BurdonA")
     doc.Label = "Compact round A drone - pure fifth prototype"
     for name, text in (("GeometryGenerator", geometry_source), ("ReedGeometryGenerator", reed_source),
-                       ("Reference", json.dumps(dict(drone=reference, reed=rp, a_reed=a_rp,
-                                                      settings=settings), sort_keys=True))):
+                       ("Reference", json.dumps(dict(drone=reference, reed=rp, settings=settings),
+                                                sort_keys=True))):
         obj = doc.addObject("App::TextDocument", name)
         obj.Text = text
     doc.addObject("App::TextDocument", "AcousticGenerator")
@@ -111,18 +134,7 @@ def create():
 def model_for(doc):
     acoustic = namespace(doc.AcousticGenerator.Text, "acoustics")
     reference = json.loads(doc.Reference.Text)
-    settings = reference["settings"]
-    d_rp = dict(reference["reed"], free_len_nom=settings["d_free_length"],
-                lay_tip_gap=settings["d_actual_tip_gap"])
-    rp = dict(reference["a_reed"], free_len_nom=settings["free_length"],
-              lay_tip_gap=settings["actual_tip_gap"])
-    reference_model = acoustic["reed_model"](doc.ReedGeometryGenerator.Text, d_rp)
-    model = acoustic["reed_model"](doc.ReedGeometryGenerator.Text, rp)
-    # Preserve the actual saved D plug position instead of deriving nominal mid-travel.
-    x = reference["settings"]["plug_position"]
-    for current in (model, reference_model):
-        original_ranges = current["tuning_ranges"]
-        current["tuning_ranges"] = lambda p, x=x, ranges=original_ranges: ((x, x), ranges(p)[1])
+    model, reference_model = acoustic["paired_models"](doc.ReedGeometryGenerator.Text, reference)
     return acoustic, reference, model, reference_model
 
 
@@ -132,17 +144,22 @@ def place_label(geometry, lines, info, p):
     v = App.Vector
     low = info["cutter"].common(Part.makeBox(2*radius+2, 2*radius+2, 4,
                                             v(-radius-1, cy-radius-1, -1)))
-    for angle in (90, 0, 180, 270, 45, 135, 225, 315):
-        for y in (0, -4, 4, -8, 8):
-            for x in (0, -4, 4, -8, 8):
+    away = v(-info["outlet"].x, cy-info["outlet"].y, 0).normalize()
+    side = v(-away.y, away.x, 0)
+    heading = math.degrees(math.atan2(side.y, side.x)) % 180
+    for angle in (heading, 0, 90, heading+45, heading-45):
+        rotation = App.Rotation(v(0, 0, 1), angle)
+        for shift in range(0, int(radius), 2):
+            for lateral in (0, -4, 4, -8, 8):
+                offset = away*shift+side*lateral
                 label = base.copy()
-                label.transformShape(App.Placement(v(x, cy+y, 0), App.Rotation(v(0, 0, 1), angle)).toMatrix())
+                label.transformShape(App.Placement(v(0, cy, 0)+offset, rotation).toMatrix())
                 if any(math.hypot(vertex.X, vertex.Y-cy) > radius-p["bottom_chamfer"]-0.5
                        for vertex in label.Vertexes):
                     continue
                 clearance = label.distToShape(low)[0]
                 if clearance >= geometry["LABEL_FLOOR"]:
-                    return label, clearance, angle, x, y
+                    return label, clearance, angle, offset.x, offset.y
     raise ValueError("24 pt A label does not fit the compact disc with the required airway clearance.")
 
 
@@ -199,10 +216,11 @@ def main():
             for name, filename in (("AcousticGenerator", "acoustics.py"), ("Generator", "burdon_gen.py")):
                 with open(os.path.join(HERE, filename), encoding="utf-8") as handle:
                     doc.getObject(name).Text = handle.read()
+            doc.Reference.Text = json.dumps(compact_reed(json.loads(doc.Reference.Text)), sort_keys=True)
         acoustic, reference, model, reference_model = model_for(doc)
         if action == "build":
             p, acoustic_info = acoustic["solve"](reference["drone"], model, reference_model)
-            p["turns"] = 2
+            p.update(turns=2, start_arc_r=6.8)
             App.Console.PrintMessage("Solved A: "+json.dumps(p, sort_keys=True)+"\n")
         else:
             p = json.loads(doc.Burdon.BuildParameters)

@@ -1,6 +1,6 @@
 # Compact round A drone
 
-This is the canonical A drone paired with the **scaled 0.4 mm A reed** in
+This is the canonical A drone paired with the **compact 0.4 mm A reed** in
 [`burdon_reed_A/`](../burdon_reed_A/README.md). It targets a **3:2
 fundamental-frequency ratio** above the fixed **876.09593 mm** D drone in
 [`burdon_D_876mm/`](../burdon_D_876mm/README.md). The saved physical D reed
@@ -11,27 +11,27 @@ claimed because the model is uncalibrated for this A build.
 
 | Feature | Value |
 |---|---:|
-| Reed-seat face to outlet centreline | **536.358741 mm** |
-| Main bore, linear diameter taper | **7.055842 -> 8.819803 mm** |
+| Reed-seat face to outlet centreline | **622.940625 mm** |
+| Main bore, linear diameter taper | **7.332590 -> 9.165737 mm** |
 | Spiral layout | Two folded turns |
-| Disc diameter | **71.7188 mm** |
-| Total print height | **71.2396 mm** |
-| Minimum validated inter-channel wall | **1.4651 mm** |
+| Disc diameter | **78.1944 mm** |
+| Total print height | **71.9315 mm** |
+| Minimum validated inter-channel wall | **1.4398 mm** |
 | Reed seat | **10 mm diameter x 15 mm deep** |
 | Standard bag-socket spigot | **20.1 mm diameter x 50 mm insertion** |
 
-The seat, tapered channel and outlet are designed together. The saved D reed's
-8 mm tail still fits the standard 10 mm seat; the external socket/spigot
+The seat, tapered channel and outlet are designed together. The compact A reed's
+8 mm tail bore leads into the standard 10 mm seat; the external socket/spigot
 interface is unchanged. The body is a single valid solid with open inlet and
 outlet. Its underside is engraved **0.4 mm deep** with **24 pt** text:
 
 ```
-L: 536mm
-d: 7.06 ->
-8.82 mm
+L: 623mm
+d: 7.33 ->
+9.17 mm
 ```
 
-The current label clears the airway by **0.841 mm**. The body is generated from
+The current label clears the airway by **0.865 mm**. The body is generated from
 the embedded folded-geometry snapshot and checked for channel dimensions,
 wall separation, labels, open ports and socket fit.
 
@@ -51,16 +51,16 @@ positions:
 The A reed scales the tongue-related dimensions and their supporting lay/window
 geometry by **2/3**: tongue **5.333 x 25.333 x 0.400 mm**, free span
 **16.000 mm**, actual tip gap **0.764004 mm**; window **2.667 x 12 mm**.
-The ligature itself is not scaled; it is repositioned so its far contact edge
-is 9.333 mm from the tongue root. The plug position and standard bag socket
-remain unchanged. The reed generator checks window coverage, tip opening,
-free span, wall thickness and fit rather than only changing the written
-dimensions.
+The compact, 62 mm reed body contains an 8.6 mm chamber. Its matching
+ligature places the contact edge 9.333 mm from the tongue root, and the
+M12×1.25 plug face sits 5.475 mm beyond the table end at the nominal setting.
+The standard bag socket and 10 × 15 mm reed seat fit both parts of the pairing.
 
 ## Acoustic and resistance model
 
-The design is re-solved using separate models for the actual saved D reed and
-the scaled A reed. Both use the saved plug position. The A channel solves for
+The design uses separate models for the saved D reed and the compact A reed.
+The A model uses its own plug position, effective thread minor bore and chamber
+transitions; the D model uses the saved D setting. The A channel solves for
 the 3:2 fundamental ratio while matching the D channel's steady, laminar
 resistance proxy (`integral(ds / diameter^4)`, including the reed seat and
 conical transition):
@@ -77,7 +77,7 @@ conical transition):
   equality is a consequence of the proportional linear model; it is **not** a
   measured stability margin or an onset/choking prediction.
 - Refining the acoustic bore discretization from 1,024 to 4,096 segments
-  changes the A/D ratio by **-0.000025 cent**.
+  changes the A/D ratio by less than **0.000001 cent**.
 
 The model is linear and lossless acoustically and uses a steady laminar
 resistance approximation. It does **not** predict measured airflow, operating
@@ -98,7 +98,7 @@ at low, normal and high bag pressure.
 - `burdon (Meshed).stl`: binary print-ready STL, mesh tolerance
   **0.025 mm / 2 degrees**, `Relative=False`.
 
-The previous **0.6 mm-tongue draft** is preserved separately in
+The alternate **0.6 mm-tongue pairing** is in
 [`burdon_A_0.6mm/`](../burdon_A_0.6mm/README.md) and
 [`burdon_reed_A_0.6mm/`](../burdon_reed_A_0.6mm/README.md); it is not the
 current pairing.
@@ -112,6 +112,7 @@ flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/test_a
 ```
 
 Print disc-down, spigot-up in airtight PETG using the same profile as the D
-reference. Keep supports out of the airway. Reload the local STL into any
+reference. Keep supports out of the airway. After building the drone, rebuild
+the [matched reed](../burdon_reed_A/README.md) to synchronize the pair. Reload the local STL into any
 slicer project after regeneration; existing 3MF projects do not update
 automatically.

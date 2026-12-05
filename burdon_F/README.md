@@ -1,0 +1,79 @@
+# Compact round F drone
+
+This round musette drone is paired with the [compact 0.5 mm F reed](../burdon_reed_F/README.md).
+It targets an equal-tempered minor third above the tested
+[876.09593 mm D drone](../burdon_D_876mm/README.md): a frequency ratio of
+`2^(3/12)` (300 cents). The acoustic calculation uses the D reference snapshot
+preserved in the [canonical A drone](../burdon_A/README.md).
+
+## Geometry
+
+| Feature | Value |
+|---|---:|
+| Reed-seat face to outlet centreline | **782.936108 mm** |
+| Main bore, linear diameter taper | **7.774103 -> 9.717629 mm** |
+| Spiral layout | Three folded turns |
+| Disc diameter | **103.341 mm** |
+| Print height | **73.035 mm** |
+| Minimum validated inter-channel wall | **1.661 mm** |
+| Reed seat | **10 mm diameter x 15 mm deep** |
+| Standard bag-socket spigot | **20.1 mm diameter x 50 mm insertion** |
+
+The measured maximum insertion diameter above the disc is **20.1 mm**.
+The airway inlet and outlet are open. The underside has **24 pt**, **0.4 mm
+deep** engraved text:
+
+```
+L: 783mm
+d: 7.77 ->
+9.72 mm
+```
+
+The engraving clears the airway by **10.24 mm**. The compatible F reed has an
+8 mm bore through its tail and a 9.7 mm OD tail for the existing seat.
+
+## Acoustic design
+
+The F reed's geometry and 0.5 mm tongue are designed with the bore. The
+calculation represents the F chamber, transitions, tuning plug and tapered
+drone independently of the D reference. At the nominal reed and plug settings:
+
+- D / F modeled fundamentals: **89.170975 / 106.042758 Hz**; ratio
+  **1.189207115** (300 cents).
+- D / F modeled reed resonances: **205.821524 / 244.764421 Hz**.
+- D and F steady laminar channel-resistance proxy: **0.140450786 mm^-3**.
+- D and F cantilever closing-pressure proxy: **19.273791 cmH2O**.
+- Refining the acoustic bore discretization from 1,024 to 4,096 segments
+  changes the ratio by about **0.000007 cent**.
+
+These are comparative, uncalibrated model results, not measured playing pitch,
+airflow or pressure. The model omits self-oscillating mean flow, reed onset,
+choking, turbulence, bend losses and pressure-dependent tuning. Equal proxy
+values do not prove equal air consumption or playing pressure. Test the F and D
+under the same conditions at low, normal and high bag pressure.
+
+## Printing and regeneration
+
+Print `burdon (Meshed).stl` disc-down, spigot-up in airtight PETG, keeping
+supports out of the airway. The binary STL is meshed with **0.025 mm linear /
+2 degree angular deflection**, `Relative=False`.
+
+The [FreeCAD document](Burdon.FCStd) contains the body, parameters, hidden
+centreline, embedded sources and reference snapshots, and print mesh.
+[`burdon_gen.py`](burdon_gen.py) builds and checks geometry and export;
+[`acoustics.py`](acoustics.py) and [`test_acoustics.py`](test_acoustics.py)
+contain the model and regressions. If creating the document from scratch, the
+generator reads the preserved D snapshot from `burdon_A/Burdon.FCStd`; subsequent
+builds use the F document's own snapshot.
+
+Close the GUI document and run from this directory using FreeCAD 1.1:
+
+```bash
+flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/burdon_gen.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
+flatpak run --env=FOLDED_ACTION=check --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/burdon_gen.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
+flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/test_acoustics.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
+```
+
+Build the drone first, then rebuild the [matched reed](../burdon_reed_F/README.md)
+to synchronize its snapshot. Reload the STL into any slicer project after
+regeneration.

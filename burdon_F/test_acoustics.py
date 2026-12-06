@@ -28,7 +28,12 @@ class AcousticTests(unittest.TestCase):
         self.assertLess(abs(info["resistance_ratio"]-1), 0.001)
         self.assertLess(abs(info["refinement_cents"]), 0.1)
         self.assertAlmostEqual(info["frequency_ratio"], 2**(3/12), places=7)
-        self.assertAlmostEqual(info["closing_pressure_ratio"], 1.0, places=7)
+        # Closing pressure scales with the gap relative to D's equal-pressure gap.
+        settings, d_t = self.reference["settings"], self.reference_model["P"]["tongue_t"]
+        equal_gap = (settings["d_actual_tip_gap"]
+                     *settings["tongue_scale"]**4/(0.5/d_t)**3)
+        self.assertAlmostEqual(info["closing_pressure_ratio"], 0.8/equal_gap, places=7)
+        self.assertEqual(candidate["bore_d"], candidate["bore_end_d"])
         d_normalized_frequency = (info["reference_model_hz"]
                                   /info["reference_reed_resonance_hz"])
         f_normalized_frequency = info["f_model_hz"]/info["reed_resonance_hz"]
@@ -40,19 +45,13 @@ class AcousticTests(unittest.TestCase):
         self.assertAlmostEqual(self.model["P"]["tongue_w"], 8*scale, places=8)
         self.assertAlmostEqual(self.model["P"]["tongue_t"], 0.5, places=8)
         self.assertAlmostEqual(self.model["P"]["tongue_len"], 38*scale, places=8)
+        self.assertAlmostEqual(self.reference["settings"]["actual_tip_gap"], 0.8, places=9)
 
     def test_mistuned_candidate_is_rejected(self):
         candidate = dict(self.candidate, channel_len=self.candidate["channel_len"]*1.01)
         with self.assertRaisesRegex(ValueError, "pitch ratio"):
             self.acoustic["verify"](
                 self.reference["drone"], candidate, self.model, self.reference_model)
-
-    def test_incorrect_closing_pressure_is_rejected(self):
-        wrong = dict(self.model, P=dict(self.model["P"],
-                                        lay_tip_gap=self.model["P"]["lay_tip_gap"]*1.01))
-        with self.assertRaisesRegex(ValueError, "Closing pressure"):
-            self.acoustic["verify"](
-                self.reference["drone"], self.candidate, wrong, self.reference_model)
 
     def test_compact_plug_is_modeled_at_its_own_setting(self):
         settings = self.reference["settings"]

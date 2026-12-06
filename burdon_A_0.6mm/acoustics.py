@@ -18,6 +18,10 @@ def reed_model(source, parameters):
     return ns
 
 
+# Main-bore inlet/outlet diameter ratio; 1 gives a constant bore.
+PROFILE_RATIO = 0.9
+
+
 def taper_integral(length, first, last, power):
     require(length >= 0 and first > 0 and last > 0, "Invalid channel integral dimensions.")
     if abs(first-last) < 1e-10:
@@ -102,8 +106,8 @@ def solve(reference, model):
     rd = resistance(reference, model["P"])
 
     def candidate(scale):
-        p = dict(reference, bore_d=reference["bore_d"]*scale,
-                 bore_end_d=reference["bore_end_d"]*scale)
+        bore_d = reference["bore_d"]*scale
+        p = dict(reference, bore_d=bore_d, bore_end_d=bore_d/PROFILE_RATIO)
         transition = (p["reed_seat_d"]-p["bore_d"])/2
         fixed_resistance = (p["reed_seat_depth"]/model["P"]["bore_d"]**4
                             +taper_integral(transition, p["reed_seat_d"], p["bore_d"], 4))
@@ -131,6 +135,8 @@ def verify(reference, candidate, model):
     error = 1200*math.log2(fa/fd/1.5)
     refinement = 1200*math.log2((refined_a/refined_d)/(fa/fd))
     ratio = resistance(candidate, model["P"])/resistance(reference, model["P"])
+    require(abs(candidate["bore_d"]/candidate["bore_end_d"]-PROFILE_RATIO) < 1e-9,
+            "Main bore profile differs from the design ratio.")
     require(abs(error) < 0.1 and abs(refinement) < 0.1, "A/D pitch ratio or refinement exceeds 0.1 cent.")
     require(abs(ratio-1) < 0.001, "Steady resistance proxy differs by more than 0.1%.")
     C, fr, closing = model["tongue_props"](model["P"]["free_len_nom"], 0.6, model["P"])

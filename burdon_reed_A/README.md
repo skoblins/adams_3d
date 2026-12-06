@@ -1,8 +1,9 @@
 # Compact A drone reed — 0.4 mm tongue
 
 This is the canonical reed paired with the compact round A drone in
-[`burdon_A/`](../burdon_A/README.md). The tongue, lay and window are sized at
-**2/3** of the measured D reed arrangement. The chamber ends just past the
+[`burdon_A/`](../burdon_A/README.md). The tongue and window are sized at
+**2/3** of the measured D reed arrangement; the lay keeps D's quadratic
+profile and opens to **0.8 mm** at the tongue tip. The chamber ends just past the
 lay and accepts a short tuning plug. The reed fits the existing drone seat
 and standard bag socket; the plug and ligature are specific to this A reed.
 
@@ -10,13 +11,14 @@ and standard bag socket; the plug and ligature are specific to this A reed.
 
 - PETG tongue: **5.333 mm wide x 25.333 mm long x 0.400 mm thick**.
 - Actual free vibrating span: **16.000 mm**.
-- Actual opening at the tongue tip: **0.764004 mm**.
+- Actual opening at the tongue tip: **0.800 mm**.
 - Stadium window: **2.667 mm wide x 12.000 mm long**, positioned at
   **z=16.700..28.700 mm** from the tail shoulder face; the tongue covers it fully.
 - Body: **62 mm** long, including the tail. The table section is **13 mm OD**
   around an **8.6 mm chamber**. The shoulder and thread collar are **14.4 mm OD**.
-  The lay starts at **z=15.700 mm**. The minimum wall outside the window at
-  the lay is **0.633 mm**; the full collar wall past the thread root is **1.1 mm**.
+  The table plane is **5.85 mm** from the axis and the lay starts at
+  **z=15.700 mm**. The minimum wall outside the window at the lay is
+  **0.643 mm**; the full collar wall past the thread root is **1.1 mm**.
 - Ligature: **16.2 mm OD**, with a **9.55 mm** snap opening and **0.15 mm**
   nominal pad preload. Its far contact edge is **9.333 mm** from the tongue root.
 - Tuning plug: **M12×1.25**, with a **10.5 mm shank** and **3 mm head**.
@@ -32,8 +34,8 @@ z=4.5 mm, tongue tip z=42.5 mm, and the ligature's far contact edge z=18.5 mm.
 That is a **24 mm** D free span and **14 mm** root-to-edge distance; it is not
 the nominal `26 mm` note. The nonlinear table profile gives a D tip gap of
 **1.146006 mm** at that actual tongue tip, not the profile's nominal 1.3 mm
-endpoint gap. Scaling those actual dimensions and the supporting window/lay
-geometry yields the A values above.
+endpoint gap. Scaling those actual dimensions and the supporting window geometry, and
+opening the scaled lay profile to 0.8 mm, yields the A values above.
 
 The body, tongue, regenerated ligature and plug are checked as valid connected
 solids. Geometry checks verify the free span and tip gap, open airway and
@@ -43,10 +45,11 @@ fits the compact body and scaled tongue.
 
 ## Acoustic and pressure proxies
 
-The matched model gives a D/A fundamental of **89.170975 / 133.756463 Hz**
-(ratio **1.5000000000**) and a reed resonance of **308.732286 Hz** for A.
-The cantilever static closing-pressure proxy is **19.273791 cmH2O** for both
-the saved D reed and scaled A reed. The drone solver also matches its defined
+The matched model gives a D/A fundamental of **89.170975 / 119.163461 Hz**
+(ratio **1.3363480772**, the hardware-calibrated 3:2 x 2^(-2/12) target) and a
+reed resonance of **308.732286 Hz** for A. The cantilever static
+closing-pressure proxy is **19.273791 cmH2O** for the saved D reed and
+**20.181883 cmH2O** for the A reed. The drone solver also matches its defined
 steady laminar `integral(ds / diameter^4)` channel-resistance proxy to the D
 reference. Full values and solver checks are embedded in both paired
 FreeCAD documents.
@@ -64,7 +67,7 @@ See the [A drone](../burdon_A/README.md) for its model assumptions and compariso
 2. Fit the compact plug with its usual PTFE sealing wrap. Start with about
    **2.48 mm** between the plug head and collar. Keep that gap between **0.20
    and 4.75 mm** to retain thread engagement. Screwing in raises pitch; backing
-   out lowers it. The modeled plug-only range is about **+11 / −11 cents**.
+   out lowers it. The modeled plug-only range is about **+9 / −9 cents**.
 3. Seal the tail with the usual wrap and seat it in the 10 × 15 mm drone bore.
 
 ## Printing

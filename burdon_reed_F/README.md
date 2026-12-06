@@ -2,19 +2,21 @@
 
 This reed is paired with the [round F drone](../burdon_F/README.md). Its
 tongue and supporting lay are sized from the measured D reference, with a
-printable **0.5 mm** thickness. The free span and opening target the D reed's
-modeled closing pressure and the equal-tempered F/D reed-frequency ratio.
+printable **0.5 mm** thickness. The free span targets the equal-tempered F/D
+reed-frequency ratio. The lay keeps D's quadratic profile and opens to
+**0.8 mm** at the tongue tip, giving a lower closing pressure than the D reed
+so the drone blows easily.
 The plug and ligature are specific to this F reed.
 
 ## Geometry and assembly
 
 - PETG tongue: **6.697 mm wide x 31.810 mm long x 0.500 mm thick**.
-- Actual free vibrating span: **20.091 mm**; tip opening: **0.972 mm**.
+- Actual free vibrating span: **20.091 mm**; tip opening: **0.800 mm**.
 - Stadium window: **3.348 mm wide x 15.068 mm long**, fully covered by the
   tongue.
 - Body: **68.847 mm** long including the tail. The table section is **15 mm
   OD** around a **9 mm chamber**. The shoulder and thread collar are **16.4 mm
-  OD**. Minimum lay wall is **0.697 mm**; full thread collar wall is **2.1 mm**.
+  OD**. Minimum lay wall is **0.893 mm**; full thread collar wall is **2.1 mm**.
 - Ligature: **18.2 mm OD**, **11.05 mm** snap opening, **0.15 mm** nominal pad
   preload. Place its tip-facing edge **11.719 mm** from the tongue root.
 - Plug: **M12 x 1.25**, **10.5 mm** shank and **3 mm** head. At the nominal
@@ -28,7 +30,7 @@ Butt the tongue against the shoulder step and snap on the F ligature at the
 position above. Wrap the plug with PTFE tape and start with a **2.475 mm**
 gap between the plug head and collar. Keep that gap between **0.20 and
 4.75 mm** to retain engagement. Screwing in raises pitch; backing out lowers
-it. The modeled plug-only range is approximately **+7.7 / -7.7 cents**.
+it. The modeled plug-only range is approximately **+7.6 / -7.6 cents**.
 Seal the tail with the usual wrap and insert it into the drone seat.
 
 The saved assembly checks the wall, backing, open airway and window, free
@@ -53,8 +55,9 @@ and checked as a closed mesh.
 
 ## Model and regeneration
 
-The modeled D/F fundamentals are **89.170975 / 106.042758 Hz**; both reeds
-have a **19.273791 cmH2O** static closing-pressure proxy. The matched drone's
+The modeled D/F fundamentals are **89.170975 / 106.042758 Hz**. The static
+closing-pressure proxy is **19.273791 cmH2O** for D and **15.856385 cmH2O**
+for F. The matched drone's
 steady channel-resistance proxy also equals D's. These are not measurements of
 actual pitch, airflow, operating pressure or stability; hardware testing is
 necessary. See the [F drone](../burdon_F/README.md) for model limitations.

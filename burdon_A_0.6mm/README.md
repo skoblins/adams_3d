@@ -11,18 +11,20 @@ not a guarantee of absolute A pitch.
 
 | Feature | Value |
 |---|---:|
-| Reed-seat face to outlet centreline length | **415.932696 mm** |
-| Main bore, linear diameter taper | **6.606349 -> 8.257936 mm** |
+| Reed-seat face to outlet centreline length | **400.440374 mm** |
+| Main bore, linear diameter taper (90% profile) | **6.915636 -> 7.684040 mm** |
 | Spiral layout | Two folded turns |
-| Disc diameter / thickness | **68.347617 / 20.115872 mm** |
-| Total print height | **70.115872 mm** |
-| Minimum validated inter-channel wall | **1.7046 mm** |
+| Disc diameter / thickness | **65.220 / 19.126 mm** |
+| Total print height | **69.126 mm** |
+| Minimum validated inter-channel wall | **1.4324 mm** |
 | Reed seat | 10 mm diameter x 15 mm deep |
-| Seat transition | 45-degree cone, 1.696826 mm long |
+| Seat transition | 45-degree cone, 1.542182 mm long |
 | Standard bag-socket spigot | 20.1 mm diameter x 50 mm insertion |
 
 The main taper begins after the reed seat and its transition and continues
-through the bends to the outlet. The unchanged reed's occupied tail retains
+through the bends to the outlet. Its inlet diameter is **90%** of the outlet
+diameter; this gentle widening keeps the pitch steady as blowing pressure
+rises. The unchanged reed's occupied tail retains
 its 8 mm bore; it is not scaled down to the A channel diameter.
 
 The two-turn arrangement has a smaller disc than the feasible one-turn
@@ -34,15 +36,15 @@ The bed face has automatically generated **24 pt DejaVu Sans Condensed Bold**
 labels (about 6.2 mm capital height), **0.4 mm deep**, readable from below:
 
 ```
-L: 416mm
-d: 6.61 ->
-8.26 mm
+L: 400mm
+d: 6.92 ->
+7.68 mm
 ```
 
 `L` is the full centreline length; `d` describes the main bore profile.
 Displayed dimensions are rounded for readability; the geometry retains the
 precision shown in the table. Labels preserve at least 0.8 mm to the airway;
-the current placement has **0.934 mm** clearance, without floor thickening.
+the current placement has **1.011 mm** clearance, without floor thickening.
 The upper disc face is also engraved **`A`**, upright, in 24 pt text
 0.4 mm deep, with at least 0.8 mm of backing.
 
@@ -126,7 +128,7 @@ Preview internal crowns and bends for bridging; keep supports out of the airway.
 
 Fit the A reed into the 10 mm seat with the usual sealing wrap and fit the
 20.1 mm spigot in the standard bag socket. Only the spigot and reed pass through
-the bag/socket opening, not the 68.35 mm exterior disc.
+the bag/socket opening, not the 65.22 mm exterior disc.
 
 Compare against the 876.09593 mm D:
 

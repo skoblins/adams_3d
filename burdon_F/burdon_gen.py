@@ -14,6 +14,7 @@ try:
 except NameError:
     HERE = os.getcwd()
 PATH = os.path.join(HERE, "Burdon.FCStd")
+TIP_GAP = 0.8
 
 
 def require(condition, message):
@@ -49,6 +50,7 @@ def property_number(value, key):
 def compact_reed(reference):
     rp, settings = reference["reed"], reference["settings"]
     settings = dict(settings)
+    settings.pop("gap_scale", None)
     # Original snapshots recorded the D plug position as the shared setting.
     settings.setdefault("d_plug_position", settings["plug_position"])
     scale = settings["tongue_scale"]
@@ -63,7 +65,9 @@ def compact_reed(reference):
                 "table_tongue_len", "table_overrun"):
         a[key] = rp[key]*scale
     a["tongue_t"] = 0.5
-    a["lay_tip_gap"] = rp["lay_tip_gap"]*settings["gap_scale"]
+    # The scaled lay keeps D's quadratic profile, opened to TIP_GAP at the tongue tip.
+    a["lay_tip_gap"] = rp["lay_tip_gap"]*TIP_GAP/settings["d_actual_tip_gap"]
+    settings["actual_tip_gap"] = TIP_GAP
     a["table_end"] = root+(rp["tongue_len"]+rp["table_overrun"])*scale+4.0
     for key in ("lay_start", "window_z0", "window_z1"):
         a[key] = root+(rp[key]-d_root)*scale
@@ -99,12 +103,10 @@ def create():
         reference = json.loads(d.Reference.Text)
         rp, settings = reference["reed"], reference["settings"]
         scale = math.sqrt((0.5/rp["tongue_t"])/(2**(3/12)))
-        gap_scale = scale**4/(0.5/rp["tongue_t"])**3
         settings.update(
             free_length=settings["d_free_length"]*scale,
-            actual_tip_gap=settings["d_actual_tip_gap"]*gap_scale,
             root_to_ligature_far=settings["d_root_to_ligature_far"]*scale,
-            tongue_scale=scale, gap_scale=gap_scale)
+            tongue_scale=scale)
     finally:
         App.closeDocument(d.Name)
     doc = App.newDocument("BurdonF")
@@ -127,6 +129,13 @@ def model_for(doc):
     reference = json.loads(doc.Reference.Text)
     model, reference_model = acoustic["paired_models"](doc.ReedGeometryGenerator.Text, reference)
     return acoustic, reference, model, reference_model
+
+
+def label_lines(p):
+    if abs(p["bore_end_d"]-p["bore_d"]) < 1e-6:
+        return [f"L: {round(p['channel_len'])}mm", f"d: {p['bore_d']:.2f} mm"]
+    return [f"L: {round(p['channel_len'])}mm", f"d: {p['bore_d']:.2f} ->",
+            f"{p['bore_end_d']:.2f} mm"]
 
 
 def place_label(geometry, lines, info, p):
@@ -161,8 +170,7 @@ def geometry_build(doc, p, action):
     geometry["label_lines"] = lambda *args: ["F"]
     spine, channel, _, info = geometry["build"](p)
     part = info["outer"].cut(info["cutter"]).removeSplitter()
-    lines = [f"L: {round(p['channel_len'])}mm", f"d: {p['bore_d']:.2f} ->",
-             f"{p['bore_end_d']:.2f} mm"]
+    lines = label_lines(p)
     label, clearance, angle, x, y = place_label(geometry, lines, info, p)
     part = part.cut(label).removeSplitter()
     info.update(label=label, label_lines=lines, label_clearance=clearance,

@@ -1,37 +1,40 @@
 # Compact round A drone
 
 This is the canonical A drone paired with the **compact 0.4 mm A reed** in
-[`burdon_reed_A/`](../burdon_reed_A/README.md). It targets a **3:2
-fundamental-frequency ratio** above the fixed **876.09593 mm** D drone in
+[`burdon_reed_A/`](../burdon_reed_A/README.md). It is tuned a fifth
+above the fixed **876.09593 mm** D drone in
 [`burdon_D_876mm/`](../burdon_D_876mm/README.md). The saved physical D reed
-assembly is the acoustic and fit reference; absolute playing pitch is not
-claimed because the model is uncalibrated for this A build.
+assembly is the acoustic and fit reference. On hardware, this compact pairing
+sounds a whole tone above the uncalibrated model's prediction, so the design
+targets a modeled ratio of **3:2 x 2^(-2/12)** (200 cents below a modeled pure
+fifth) to sound A.
 
 ## Current design
 
 | Feature | Value |
 |---|---:|
-| Reed-seat face to outlet centreline | **622.940625 mm** |
-| Main bore, linear diameter taper | **7.332590 -> 9.165737 mm** |
+| Reed-seat face to outlet centreline | **657.892373 mm** |
+| Main bore, constant diameter | **8.278993 mm** |
 | Spiral layout | Two folded turns |
-| Disc diameter | **78.1944 mm** |
-| Total print height | **71.9315 mm** |
-| Minimum validated inter-channel wall | **1.4398 mm** |
+| Disc diameter | **78.311 mm** |
+| Total print height | **70.158 mm** |
+| Minimum validated inter-channel wall | **1.200 mm** |
 | Reed seat | **10 mm diameter x 15 mm deep** |
 | Standard bag-socket spigot | **20.1 mm diameter x 50 mm insertion** |
 
-The seat, tapered channel and outlet are designed together. The compact A reed's
+The seat, constant-bore channel and outlet are designed together. The constant
+bore keeps the pitch steadier with rising blowing pressure than a widening
+bore does. The compact A reed's
 8 mm tail bore leads into the standard 10 mm seat; the external socket/spigot
 interface is unchanged. The body is a single valid solid with open inlet and
 outlet. Its underside is engraved **0.4 mm deep** with **24 pt** text:
 
 ```
-L: 623mm
-d: 7.33 ->
-9.17 mm
+L: 658mm
+d: 8.28 mm
 ```
 
-The current label clears the airway by **0.865 mm**. The body is generated from
+The current label clears the airway by **0.800 mm**. The body is generated from
 the embedded folded-geometry snapshot and checked for channel dimensions,
 wall separation, labels, open ports and socket fit.
 The upper disc face is also engraved **`A`**, upright, in 24 pt text
@@ -50,9 +53,11 @@ positions:
 - The quadratic table profile gives **1.146006 mm** opening at the actual D
   tongue tip; `1.3 mm` is only the profile's farther endpoint value.
 
-The A reed scales the tongue-related dimensions and their supporting lay/window
+The A reed scales the tongue-related dimensions and their supporting window
 geometry by **2/3**: tongue **5.333 x 25.333 x 0.400 mm**, free span
-**16.000 mm**, actual tip gap **0.764004 mm**; window **2.667 x 12 mm**.
+**16.000 mm**; window **2.667 x 12 mm**. The lay keeps D's quadratic profile
+but opens to an actual tip gap of **0.800 mm**, a gap that plays reliably on
+the hardware drones.
 The compact, 62 mm reed body contains an 8.6 mm chamber. Its matching
 ligature places the contact edge 9.333 mm from the tongue root, and the
 M12×1.25 plug face sits 5.475 mm beyond the table end at the nominal setting.
@@ -63,23 +68,22 @@ The standard bag socket and 10 × 15 mm reed seat fit both parts of the pairing.
 The design uses separate models for the saved D reed and the compact A reed.
 The A model uses its own plug position, effective thread minor bore and chamber
 transitions; the D model uses the saved D setting. The A channel solves for
-the 3:2 fundamental ratio while matching the D channel's steady, laminar
+the calibrated 3:2 x 2^(-2/12) fundamental ratio while matching the D channel's steady, laminar
 resistance proxy (`integral(ds / diameter^4)`, including the reed seat and
 conical transition):
 
-- D modeled fundamental: **89.170975 Hz**; A: **133.756463 Hz**; ratio
-  **1.5000000000** (frequency-ratio error below **0.000001 cent**).
+- D modeled fundamental: **89.170975 Hz**; A: **119.163461 Hz**; ratio
+  **1.3363480772** (frequency-ratio error below **0.000001 cent**).
 - Reed resonances: D **205.821524 Hz**; A **308.732286 Hz**.
 - Resistance proxy: D and A each **0.140450786 mm^-3**; their computed ratio
   is **1.0000000000**. This dimensional proxy is comparative, not a measured
   flow resistance.
 - Cantilever static closing-pressure proxy: D **19.273791 cmH2O**; A
-  **19.273791 cmH2O** (ratio **1.0000000000**).
-- Fundamental / reed-resonance ratio: **0.4333** for both modeled reeds. This
-  equality is a consequence of the proportional linear model; it is **not** a
-  measured stability margin or an onset/choking prediction.
+  **20.181883 cmH2O** (ratio **1.047115**, from the 0.8 mm tip gap).
+- Fundamental / reed-resonance ratio: D **0.4332**; A **0.3860**. This is
+  **not** a measured stability margin or an onset/choking prediction.
 - Refining the acoustic bore discretization from 1,024 to 4,096 segments
-  changes the A/D ratio by less than **0.000001 cent**.
+  changes the A/D ratio by about **0.0001 cent**.
 
 The model is linear and lossless acoustically and uses a steady laminar
 resistance approximation. It does **not** predict measured airflow, operating

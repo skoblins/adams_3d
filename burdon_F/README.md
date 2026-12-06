@@ -10,33 +10,36 @@ preserved in the [canonical A drone](../burdon_A/README.md).
 
 | Feature | Value |
 |---|---:|
-| Reed-seat face to outlet centreline | **782.936108 mm** |
-| Main bore, linear diameter taper | **7.774103 -> 9.717629 mm** |
+| Reed-seat face to outlet centreline | **717.962466 mm** |
+| Main bore, constant diameter | **8.466185 mm** |
 | Spiral layout | Three folded turns |
-| Disc diameter | **103.341 mm** |
-| Print height | **73.035 mm** |
-| Minimum validated inter-channel wall | **1.661 mm** |
+| Disc diameter | **93.329 mm** |
+| Print height | **70.532 mm** |
+| Minimum validated inter-channel wall | **1.200 mm** |
 | Reed seat | **10 mm diameter x 15 mm deep** |
 | Standard bag-socket spigot | **20.1 mm diameter x 50 mm insertion** |
 
-The measured maximum insertion diameter above the disc is **20.1 mm**.
+The constant bore keeps the pitch steadier with rising blowing pressure than
+a widening bore does. The measured maximum insertion diameter above the disc
+is **20.1 mm**.
 The airway inlet and outlet are open. The underside has **24 pt**, **0.4 mm
 deep** engraved text:
 
 ```
-L: 783mm
-d: 7.77 ->
-9.72 mm
+L: 718mm
+d: 8.47 mm
 ```
 
-The engraving clears the airway by **10.24 mm**. The compatible F reed has an
+The engraving clears the airway by **12.07 mm**. The compatible F reed has an
 8 mm bore through its tail and a 9.7 mm OD tail for the existing seat.
 The upper disc face is also engraved **`F`**, upright, in 24 pt text
 0.4 mm deep, with at least 0.8 mm of backing.
 
 ## Acoustic design
 
-The F reed's geometry and 0.5 mm tongue are designed with the bore. The
+The F reed's geometry, 0.5 mm tongue and 0.8 mm tip opening are designed
+with the bore. The smaller opening lowers the reed's closing pressure, making
+the drone easier to blow. The
 calculation represents the F chamber, transitions, tuning plug and tapered
 drone independently of the D reference. At the nominal reed and plug settings:
 
@@ -44,9 +47,10 @@ drone independently of the D reference. At the nominal reed and plug settings:
   **1.189207115** (300 cents).
 - D / F modeled reed resonances: **205.821524 / 244.764421 Hz**.
 - D and F steady laminar channel-resistance proxy: **0.140450786 mm^-3**.
-- D and F cantilever closing-pressure proxy: **19.273791 cmH2O**.
+- Cantilever closing-pressure proxy: D **19.273791 cmH2O**; F
+  **15.856385 cmH2O** (ratio **0.822692**).
 - Refining the acoustic bore discretization from 1,024 to 4,096 segments
-  changes the ratio by about **0.000007 cent**.
+  changes the ratio by about **0.0001 cent**.
 
 These are comparative, uncalibrated model results, not measured playing pitch,
 airflow or pressure. The model omits self-oscillating mean flow, reed onset,

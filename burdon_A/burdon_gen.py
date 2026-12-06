@@ -14,6 +14,7 @@ try:
 except NameError:
     HERE = os.getcwd()
 PATH = os.path.join(HERE, "Burdon.FCStd")
+TIP_GAP = 0.8
 
 
 def require(condition, message):
@@ -52,7 +53,7 @@ def compact_reed(reference):
     # Original snapshots recorded the D plug position as the shared setting.
     settings.setdefault("d_plug_position", settings["plug_position"])
     scale = settings["tongue_scale"]
-    a = dict(rp, shoulder_od=14.4, body_od=13.0, chamber_d=8.6, table_d=5.8,
+    a = dict(rp, shoulder_od=14.4, body_od=13.0, chamber_d=8.6, table_d=5.85,
              table_end=33.5, thread_d=12.0, thread_pitch=1.25, thread_len=12.0,
              plug_od=14.4, plug_shank=10.5, plug_head=3.0, lig_od=16.2)
     # Keep the D clip's nominal opening/body ratio and the 0.2 mm fit allowance.
@@ -60,8 +61,11 @@ def compact_reed(reference):
     root = a["shoulder_len"]+(a["shoulder_od"]-a["body_od"])/2
     d_root = settings["d_placements"]["Tongue"]["position"][2]
     for key in ("tongue_len", "tongue_w", "tongue_t", "window_w",
-                "table_tongue_len", "table_overrun", "lay_tip_gap"):
+                "table_tongue_len", "table_overrun"):
         a[key] = rp[key]*scale
+    # The scaled lay keeps D's quadratic profile, opened to TIP_GAP at the tongue tip.
+    a["lay_tip_gap"] = rp["lay_tip_gap"]*TIP_GAP/settings["d_actual_tip_gap"]
+    settings["actual_tip_gap"] = TIP_GAP
     for key in ("lay_start", "window_z0", "window_z1"):
         a[key] = root+(rp[key]-d_root)*scale
     a["free_len_min"] = root+a["tongue_len"]-a["lay_start"]
@@ -147,6 +151,13 @@ def model_for(doc):
     return acoustic, reference, model, reference_model
 
 
+def label_lines(p):
+    if abs(p["bore_end_d"]-p["bore_d"]) < 1e-6:
+        return [f"L: {round(p['channel_len'])}mm", f"d: {p['bore_d']:.2f} mm"]
+    return [f"L: {round(p['channel_len'])}mm", f"d: {p['bore_d']:.2f} ->",
+            f"{p['bore_end_d']:.2f} mm"]
+
+
 def place_label(geometry, lines, info, p):
     cy, radius = p["start_arc_r"], info["Rd"]
     base = geometry["label_cutter"](lines, App.Placement())
@@ -179,8 +190,7 @@ def geometry_build(doc, p, action):
     geometry["label_lines"] = lambda *args: ["A"]
     spine, channel, _, info = geometry["build"](p)
     part = info["outer"].cut(info["cutter"]).removeSplitter()
-    lines = [f"L: {round(p['channel_len'])}mm", f"d: {p['bore_d']:.2f} ->",
-             f"{p['bore_end_d']:.2f} mm"]
+    lines = label_lines(p)
     label, clearance, angle, x, y = place_label(geometry, lines, info, p)
     part = part.cut(label).removeSplitter()
     info.update(label=label, label_lines=lines, label_clearance=clearance,

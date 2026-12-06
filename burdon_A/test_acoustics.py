@@ -27,16 +27,16 @@ class AcousticTests(unittest.TestCase):
         self.assertLess(abs(info["error_cents"]), 0.1)
         self.assertLess(abs(info["resistance_ratio"]-1), 0.001)
         self.assertLess(abs(info["refinement_cents"]), 0.1)
-        self.assertAlmostEqual(info["frequency_ratio"], 1.5, places=7)
-        self.assertAlmostEqual(info["closing_pressure_ratio"], 1.0, places=7)
-        d_normalized_frequency = (info["reference_model_hz"]
-                                  /info["reference_reed_resonance_hz"])
-        a_normalized_frequency = info["a_model_hz"]/info["reed_resonance_hz"]
-        self.assertAlmostEqual(a_normalized_frequency, d_normalized_frequency, places=7)
+        self.assertAlmostEqual(info["frequency_ratio"], 1.5*2**(-2/12), places=7)
+        # Closing pressure scales with the gap opened beyond D's equal-pressure 2/3 gap.
+        settings = self.reference["settings"]
+        self.assertAlmostEqual(info["closing_pressure_ratio"],
+                               0.8/(settings["d_actual_tip_gap"]*settings["tongue_scale"]), places=7)
+        self.assertEqual(candidate["bore_d"], candidate["bore_end_d"])
         self.assertAlmostEqual(candidate["channel_len"], self.candidate["channel_len"], places=5)
         self.assertLess(info["a_model_hz"], info["reed_resonance_hz"])
         self.assertAlmostEqual(self.reference["settings"]["free_length"], 16.0, places=7)
-        self.assertAlmostEqual(self.reference["settings"]["actual_tip_gap"], 0.764003673, places=7)
+        self.assertAlmostEqual(self.reference["settings"]["actual_tip_gap"], 0.8, places=9)
         self.assertAlmostEqual(self.model["P"]["tongue_w"], 16/3, places=8)
         self.assertAlmostEqual(self.model["P"]["tongue_t"], 0.4, places=8)
         self.assertAlmostEqual(self.model["P"]["tongue_len"], 76/3, places=8)
@@ -44,6 +44,12 @@ class AcousticTests(unittest.TestCase):
     def test_mistuned_candidate_is_rejected(self):
         candidate = dict(self.candidate, channel_len=self.candidate["channel_len"]*1.01)
         with self.assertRaisesRegex(ValueError, "pitch ratio"):
+            self.acoustic["verify"](
+                self.reference["drone"], candidate, self.model, self.reference_model)
+
+    def test_tapered_candidate_is_rejected(self):
+        candidate = dict(self.candidate, bore_end_d=self.candidate["bore_d"]/0.9)
+        with self.assertRaisesRegex(ValueError, "profile"):
             self.acoustic["verify"](
                 self.reference["drone"], candidate, self.model, self.reference_model)
 

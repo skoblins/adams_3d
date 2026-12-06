@@ -32,6 +32,10 @@ def paired_models(source, reference):
             reed_model(source, d, settings["d_plug_position"], 15.0))
 
 
+# Main-bore inlet/outlet diameter ratio; 1 gives a constant bore.
+PROFILE_RATIO = 1.0
+
+
 def taper_integral(length, first, last, power):
     require(length >= 0 and first > 0 and last > 0, "Invalid channel integral dimensions.")
     if abs(first-last) < 1e-10:
@@ -129,8 +133,8 @@ def solve(reference, model, reference_model=None):
     rd = resistance(reference, reference_model["P"])
 
     def candidate(scale):
-        p = dict(reference, bore_d=reference["bore_d"]*scale,
-                 bore_end_d=reference["bore_end_d"]*scale)
+        bore_d = reference["bore_d"]*scale
+        p = dict(reference, bore_d=bore_d, bore_end_d=bore_d/PROFILE_RATIO)
         transition = (p["reed_seat_d"]-p["bore_d"])/2
         fixed_resistance = (p["reed_seat_depth"]/model["P"]["bore_d"]**4
                             +taper_integral(transition, p["reed_seat_d"], p["bore_d"], 4))
@@ -140,7 +144,9 @@ def solve(reference, model, reference_model=None):
         return p
 
     fn = lambda s: residual(target, candidate(s), model)
-    intervals = [(0.6+i/100, 0.6+(i+1)/100) for i in range(40)]
+    # The main bore must stay narrower than the 10 mm reed seat.
+    top = math.floor(100*reference["reed_seat_d"]/reference["bore_d"])-51
+    intervals = [(0.5+i/100, 0.5+(i+1)/100) for i in range(top)]
     roots = [bisect(fn, lo, hi) for lo, hi in intervals if fn(lo)*fn(hi) < 0]
     roots = [root for root in roots if abs(fn(root)) < 1e-12]
     require(len(roots) == 1, "Ambiguous F diameter scale resonance.")
@@ -162,13 +168,14 @@ def verify(reference, candidate, model, reference_model=None):
     d_resistance = resistance(reference, reference_model["P"])
     f_resistance = resistance(candidate, model["P"])
     ratio = f_resistance/d_resistance
+    require(abs(candidate["bore_d"]/candidate["bore_end_d"]-PROFILE_RATIO) < 1e-9,
+            "Main bore profile differs from the design ratio.")
     require(abs(error) < 0.1 and abs(refinement) < 0.1, "F/D pitch ratio or refinement exceeds 0.1 cent.")
     require(abs(ratio-1) < 0.001, "Steady resistance proxy differs by more than 0.1%.")
     rp, drp = model["P"], reference_model["P"]
     C, fr, closing = model["tongue_props"](rp["free_len_nom"], rp["tongue_t"], rp)
     _, dfr, dclosing = reference_model["tongue_props"](
         drp["free_len_nom"], drp["tongue_t"], drp)
-    require(abs(closing/dclosing-1) < 1e-6, "Closing pressure proxy differs from D.")
     return dict(reference_model_hz=fd, f_model_hz=fa, frequency_ratio=fa/fd,
                 error_cents=error, refinement_cents=refinement,
                 reference_resistance_proxy_mm_minus3=d_resistance,

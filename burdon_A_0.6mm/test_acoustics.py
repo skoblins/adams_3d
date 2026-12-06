@@ -27,6 +27,7 @@ class AcousticTests(unittest.TestCase):
         self.assertLess(abs(info["refinement_cents"]), 0.1)
         self.assertAlmostEqual(candidate["channel_len"], self.candidate["channel_len"], places=5)
         self.assertLess(info["a_model_hz"], info["reed_resonance_hz"])
+        self.assertAlmostEqual(candidate["bore_d"]/candidate["bore_end_d"], 0.9, places=12)
 
     def test_mistuned_candidate_is_rejected(self):
         candidate = dict(self.candidate, channel_len=self.candidate["channel_len"]*1.01)

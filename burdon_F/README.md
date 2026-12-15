@@ -1,6 +1,6 @@
 # Compact round F drone
 
-This round musette drone is paired with the [compact 0.5 mm F reed](../burdon_reed_F/README.md).
+This round musette drone is paired with the [compact 0.45 mm F reed](../burdon_reed_F/README.md).
 It targets an equal-tempered minor third above the tested
 [876.09593 mm D drone](../burdon_D_876mm/README.md): a frequency ratio of
 `2^(3/12)` (300 cents). The acoustic calculation uses the D reference snapshot
@@ -37,11 +37,11 @@ The upper disc face is also engraved **`F`**, upright, in 24 pt text
 
 ## Acoustic design
 
-The F reed's geometry, 0.5 mm tongue and 0.8 mm tip opening are designed
-with the bore. The smaller opening lowers the reed's closing pressure, making
-the drone easier to blow. The
-calculation represents the F chamber, transitions, tuning plug and tapered
-drone independently of the D reference. At the nominal reed and plug settings:
+The drone remains unchanged after hardware tests with a 0.4 mm tongue; the
+paired reed now offers a 0.45 mm tongue for an intermediate stiffness.
+The original design calculation used a **0.5 mm** tongue and 0.8 mm tip
+opening, and represents the F chamber, transitions, tuning plug and constant
+bore independently of the D reference. With that original modeled tongue:
 
 - D / F modeled fundamentals: **89.170975 / 106.042758 Hz**; ratio
   **1.189207115** (300 cents).
@@ -55,7 +55,9 @@ drone independently of the D reference. At the nominal reed and plug settings:
 These are comparative, uncalibrated model results, not measured playing pitch,
 airflow or pressure. The model omits self-oscillating mean flow, reed onset,
 choking, turbulence, bend losses and pressure-dependent tuning. Equal proxy
-values do not prove equal air consumption or playing pressure. Test the F and D
+values do not prove equal air consumption or playing pressure. The model
+predicts a 61.5-cent rise when changing the tongue from 0.4 to 0.45 mm at the
+same nominal settings; the actual change requires a hardware test. Test the F and D
 under the same conditions at low, normal and high bag pressure.
 
 ## Printing and regeneration
@@ -82,6 +84,6 @@ flatpak run --env=FOLDED_ACTION=check --command=freecadcmd org.freecad.FreeCAD -
 flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/test_acoustics.py'; exec(compile(open(__file__).read(), __file__, 'exec'))"
 ```
 
-Build the drone first, then rebuild the [matched reed](../burdon_reed_F/README.md)
-to synchronize its snapshot. Reload the STL into any slicer project after
-regeneration.
+Build the drone first if its design changes, then rebuild the
+[matched reed](../burdon_reed_F/README.md) to synchronize its snapshot.
+Reload regenerated STLs into any slicer project.

@@ -14,6 +14,7 @@ An immutable reference for the successful PETG reed with the [round D-chanter](.
 | [data.py](data.py) | Schema, physical/evidence and reference-link validation; locked report append |
 | [solver.py](solver.py) | Experimental frequency-domain coupled reed-bore calculation |
 | [bore.py](bore.py) | Piecewise-conical bore model `d-chanter-model-002`: closed-fingering played modes, pressure-pitch indicators and a hole-position design solver |
+| [pitch_feedback.py](pitch_feedback.py) | Empirical per-note fit from the separate F-sharp/derived-instrument playing reports |
 | [demo_inputs.json](demo_inputs.json) / [demo_results.json](demo_results.json) | Explicit-assumption round/hex examples and a material-stiffness sensitivity case; not playing evidence |
 
 The recorded successful setup has **light pressure, medium airflow, high loudness and a PETG reed**. Its reported sequence is C, D, E, F/F#, G, A, B/H, C, D. **B/H-between is an intentional traditional interval**, neither an error nor a prescribed equal-tempered midpoint. It must be preserved. The raw sequence is retained; F and F# have separate target entries. Repeated C/D entries have distinct IDs without assumed octave numbers.
@@ -175,6 +176,12 @@ python acoustics/d_chanter/bore.py design --reed-d 9 --bell-d 7 --output design-
 ```
 
 The `reverse` preset of [chanter-D-conical-bore](../../chanter-D-conical-bore/README.md) is the 9 → 7 mm design solved this way.
+
+[chanter-F-sharp-archaic-round-back](../../chanter-F-sharp-archaic-round-back/README.md) is an eight-hole chanter reported to play every note 100 cents above the intended scale. [chanter-F-archaic-round-back](../../chanter-F-archaic-round-back/README.md) preserves its fractional hole positions and targets the reported correction at the tonic. Other shifts differ in the uncalibrated model; the F design remains unverified by playing.
+
+The F-sharp instrument's [playing-feedback.json](../../chanter-F-sharp-archaic-round-back/playing-feedback.json) records the whole-scale report as **one observation**, linked by SHA-256 to its saved design and tested CAD. [pitch_feedback.py](pitch_feedback.py) fits an empirical deviation per fingering; an `all` report applies to every note without becoming separate trials. With only one geometry, the response to geometry changes comes from the uncalibrated physics model, not from playing data. With reports from variants whose modeled shifts differ by at least 1 cent, it fits a separate linear response per fingering. The F design combines that response with the fitted baseline to estimate its own deviations. Prediction uncertainty is unknown; estimates assume comparable reed, horn and playing conditions and are not measurements.
+
+Add subsequent reports to `playing-feedback.json` with a unique ID, source, conditions, uncertainty in cents (or null), and `note_deviation_cents` containing either `all` or individual note IDs from the reference design. Use `{"type": "reference"}` as the configuration only for the tested F-sharp instrument. For a tested F-derived variant, first validate its saved model, retain immutable copies of its `design.json` and tested `.FCStd` inside the repository, and use `{"type": "derived", "design_file": "...", "design_sha256": "...", "tested_cad_file": "...", "tested_cad_sha256": "..."}` with repository-relative paths and their actual SHA-256 hashes. The design must reference the same F-sharp baseline. Run `chanter-f-archaic.sh design --force` after recording feedback; rebuild and re-export if the solved geometry changes. Do not mix reports under different conditions without recording the difference.
 
 Status: **uncalibrated**. The reference prediction does not yet reproduce the played scale; for example, the E/D interval comes out at about 310 cents. Designs are therefore matched to the reference *prediction* (differential), and they become reliable only after calibration against measured note frequencies (`reed_equivalent_volume_m3`, junction corrections, losses). Calibrated coefficients go into model revision `d-chanter-model-002` in [model.json](model.json), together with their uncertainty.
 

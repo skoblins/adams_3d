@@ -1,0 +1,16 @@
+{
+  "record_type": "archaic_pitch_feedback",
+  "schema_version": 1,
+  "reference_design_sha256": "791b73a284ae6bd5dc1bad923a94cb962962c25e22c0dc438b0b4441510cd3a7",
+  "tested_cad_sha256": "df36fa904192b743ce0724a8394d1cd318dc5da77a17f0988844ee45aa9d0394",
+  "observations": [
+    {
+      "id": "f-sharp-whole-scale-001",
+      "configuration": {"type": "reference"},
+      "source": "the chanter played 100 cents too high. Overall - each tone!",
+      "note_deviation_cents": {"all": 100.0},
+      "uncertainty_cents": null,
+      "reed_horn_and_playing_conditions": "not reported"
+    }
+  ]
+}

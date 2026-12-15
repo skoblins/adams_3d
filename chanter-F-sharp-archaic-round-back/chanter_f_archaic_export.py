@@ -1,11 +1,12 @@
-"""Export the Print layout of chanter-D-medieval-hex.FCStd as binary STL files.
+"""Export the Print layout of chanter-F-sharp-archaic-round-back.FCStd as binary STL files.
 
-Each link in the `Print` and `PrintWhole` groups is written as "<label> (Meshed).stl" next to this script, already in
+Each link in the `Print` group is written as "<label> (Meshed).stl" next to this script, already in
 print orientation. When the document is open in the FreeCAD GUI, the open (possibly edited)
 document is exported; otherwise the saved file is loaded.
 """
 import math
 import os
+import sys
 
 import FreeCAD as App
 import MeshPart
@@ -16,7 +17,10 @@ try:
 except NameError:
     _SCRIPT_DIR = os.getcwd()
 
-FCSTD = os.path.join(_SCRIPT_DIR, "chanter-D-medieval-hex.FCStd")
+sys.path.insert(0, os.path.join(_SCRIPT_DIR, "..", "libraries"))
+from chanter_label import check_existing_label
+
+FCSTD = os.path.join(_SCRIPT_DIR, "chanter-F-sharp-archaic-round-back.FCStd")
 LINEAR_DEFLECTION = 0.025              # mm
 ANGULAR_DEFLECTION = math.radians(2)   # rad
 
@@ -30,14 +34,17 @@ def open_doc():
 
 def export(doc, out_dir):
     doc.recompute()
+    check_existing_label(doc)
     paths = []
-    links = [lk for name in ("Print", "PrintWhole") if doc.getObject(name) for lk in doc.getObject(name).Group]
+    links = list(doc.getObject("Print").Group)
     for lk in links:
         shape = Part.getShape(lk)
         if not shape.isValid() or len(shape.Solids) != 1:
             raise RuntimeError(f"{lk.Label}: invalid shape (solids={len(shape.Solids)})")
         mesh = MeshPart.meshFromShape(Shape=shape, LinearDeflection=LINEAR_DEFLECTION,
                                       AngularDeflection=ANGULAR_DEFLECTION, Relative=False)
+        if not mesh.isSolid():
+            raise RuntimeError(f"{lk.Label}: mesh is not a closed solid")
         path = os.path.join(out_dir, f"{lk.Label} (Meshed).stl")
         mesh.write(path, "STL")
         bb = mesh.BoundBox
@@ -56,4 +63,10 @@ def main():
             App.closeDocument(doc.Name)
 
 
-main()
+try:
+    main()
+except Exception as e:
+    if App.GuiUp:
+        raise
+    print(f"EXPORT FAILED: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+    os._exit(1)

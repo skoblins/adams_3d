@@ -45,13 +45,13 @@ fits the compact body and scaled tongue.
 
 ## Acoustic and pressure proxies
 
-The matched model gives a D/A fundamental of **89.170975 / 119.163461 Hz**
-(ratio **1.3363480772**, the hardware-calibrated 3:2 x 2^(-2/12) target) and a
-reed resonance of **308.732286 Hz** for A. The cantilever static
+The matched model gives a D/A fundamental of **89.170975 / 126.249289 Hz**
+(ratio **1.4158114690**, targeting 100 cents above the tested G-sharp drone)
+and a reed resonance of **308.732286 Hz** for A. The cantilever static
 closing-pressure proxy is **19.273791 cmH2O** for the saved D reed and
-**20.181883 cmH2O** for the A reed. The drone solver also matches its defined
-steady laminar `integral(ds / diameter^4)` channel-resistance proxy to the D
-reference. Full values and solver checks are embedded in both paired
+**20.181883 cmH2O** for the A reed. The drone's steady laminar
+`integral(ds / diameter^4)` resistance proxy is **0.131656283 mm^-3**,
+compared with **0.140450786 mm^-3** for D. Full values and solver checks are embedded in both paired
 FreeCAD documents.
 
 These are comparative, uncalibrated model results—not measured pitch,
@@ -67,7 +67,7 @@ See the [A drone](../burdon_A/README.md) for its model assumptions and compariso
 2. Fit the compact plug with its usual PTFE sealing wrap. Start with about
    **2.48 mm** between the plug head and collar. Keep that gap between **0.20
    and 4.75 mm** to retain thread engagement. Screwing in raises pitch; backing
-   out lowers it. The modeled plug-only range is about **+9 / −9 cents**.
+   out lowers it. The modeled plug-only range is about **+9.7 / −9.6 cents**.
 3. Seal the tail with the usual wrap and seat it in the 10 × 15 mm drone bore.
 
 ## Printing

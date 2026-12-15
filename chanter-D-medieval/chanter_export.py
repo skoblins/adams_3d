@@ -6,6 +6,7 @@ document is exported; otherwise the saved file is loaded.
 """
 import math
 import os
+import sys
 
 import FreeCAD as App
 import MeshPart
@@ -15,6 +16,9 @@ try:
     _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 except NameError:
     _SCRIPT_DIR = os.getcwd()
+
+sys.path.insert(0, os.path.join(_SCRIPT_DIR, "..", "libraries"))
+from chanter_label import check_existing_label
 
 FCSTD = os.path.join(_SCRIPT_DIR, "chanter-D-medieval.FCStd")
 LINEAR_DEFLECTION = 0.025              # mm
@@ -30,6 +34,7 @@ def open_doc():
 
 def export(doc, out_dir):
     doc.recompute()
+    check_existing_label(doc)
     paths = []
     for lk in doc.getObject("Print").Group:
         shape = Part.getShape(lk)
@@ -55,4 +60,10 @@ def main():
             App.closeDocument(doc.Name)
 
 
-main()
+try:
+    main()
+except Exception as e:
+    if App.GuiUp:
+        raise
+    print(f"EXPORT FAILED: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+    os._exit(1)

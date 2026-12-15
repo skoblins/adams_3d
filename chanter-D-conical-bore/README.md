@@ -16,6 +16,10 @@ All STL files are binary and already oriented for printing. Bore length, bore an
 
 Print one chanter, the collar filler of the same preset and the horn. The filler's lower end follows the outer taper, whose slope depends on `pipe_len`, so the two fillers differ slightly (0.03 % in volume). The export writes a single `chanter-collar-filler (Meshed).stl` instead when all presets give the same filler.
 
+The flat back carries a 0.4 mm-deep release label identifying the preset, such as `D-reverse, v0.0.0` or `D-widening, v0.0.0`. The narrow lettering needs short bridges; the surrounding bed-contact surface remains flat.
+
+The slicer project [chanter-whole-widening (Meshed).3mf](<chanter-whole-widening (Meshed).3mf>) contains its own mesh; import the current widening STL to print the release label.
+
 | Preset | Bore | `pipe_len` | Bed margin (250 x 210 mm) |
 |---|---|---|---|
 | `reverse` (default) | 7 mm at the bell, widening to 9 mm at the reed | 178.9 mm | 53.4 / 50.2 mm |
@@ -85,7 +89,7 @@ Document tree:
 - `Assembled`: links to the chanter, fitted filler and horn
 - `Print`: `PrintWhole` (the chanter, `chanter-whole`, lying on its back and turned `print_angle` on the bed), `chanter-collar-filler` and `horn`
 - `generator (chanter_conical_build.py)`: the embedded build script
-- Feature chain: `RoundBell`/`RoundKink`/`RoundStopper` sketches -> `RoundBody` loft -> `ChanterOuter` (plus plugs and barbs) -> `ChanterClipped` (back plane) -> `ChanterBored` (minus `Bores`) -> `Chanter` (minus `Holes`); `CollarFull` -> `CollarMissing` -> `CollarCrescent` -> `CollarFiller`; horn lofts through circle + non-uniform `Part::Scale` sections.
+- Feature chain: `RoundBell`/`RoundKink`/`RoundStopper` sketches -> `RoundBody` loft -> `ChanterOuter` (plus plugs and barbs) -> `ChanterClipped` (back plane) -> `ChanterBored` (minus `Bores`) -> `ChanterUnlabelled` (minus `Holes`) -> `Chanter` (minus `LabelTool`); `CollarFull` -> `CollarMissing` -> `CollarCrescent` -> `CollarFiller`; horn lofts through circle + non-uniform `Part::Scale` sections.
 
 ## Scripts and validation
 
@@ -96,6 +100,8 @@ Document tree:
 ```
 
 The scripts run headless through the FreeCAD 1.1 Flatpak. `build` refuses to overwrite an existing document without `--force`. `export` and `check` load the saved document and apply each preset in memory; the document is never saved. Meshes use binary STL, 0.025 mm linear deflection, 2-degree angular deflection and `Relative=False`.
+
+Set `RELEASE_VERSION` in `chanter_conical_build.py` to `MAJOR.MINOR.PATCH`, then rebuild and export to change the release labels. Native text geometry for each preset and the shared label generator are embedded in the model; applying a preset selects its corresponding label.
 
 For every preset, `check` (also run by `export`) fails with a non-zero exit status unless all of the following pass:
 

@@ -6,14 +6,38 @@ include <BOSL2/std.scad>
 
 $fn=600;
 
+release_version = [0, 0, 0];
+
+module release_label() {
+    assert(is_string(variants_pipe_label) && len(variants_pipe_label) > 0,
+           "the pipe preset must define variants_pipe_label");
+    assert(len(release_version) == 3 &&
+           min([for (n = release_version) is_num(n) && n >= 0 && floor(n) == n ? 1 : 0]) == 1,
+           "release_version must contain non-negative MAJOR, MINOR and PATCH integers");
+    z = 10;
+    radius = variants_pipe_in_d / 2 + variants_pipe_thickness_bottom
+             + (variants_pipe_thickness_top - variants_pipe_thickness_bottom) * z / variants_pipe_len;
+    slope = atan((variants_pipe_thickness_bottom - variants_pipe_thickness_top) / variants_pipe_len);
+    label = str(variants_pipe_label, ", v", release_version[0], ".", release_version[1], ".", release_version[2]);
+    translate([0, radius + 0.1, z])
+        rotate([slope, 0, 0])
+            multmatrix([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0], [0, 0, 0, 1]])
+                translate([0, 0, -1])
+                    linear_extrude(height=1)
+                        text(label, size=4, font="DejaVu Sans:style=Bold", valign="center");
+}
+
 module my_pipe(){
-    pipe(l=variants_pipe_len,
-        d_in=variants_pipe_in_d,
-        reed_d_in=variants_reed_pipe_in_diameter,
-        thickness_bottom=variants_pipe_thickness_bottom,
-        thickness_top=variants_pipe_thickness_top,
-        holes=variants_pipe_holes
-    );
+    difference() {
+        pipe(l=variants_pipe_len,
+            d_in=variants_pipe_in_d,
+            reed_d_in=variants_reed_pipe_in_diameter,
+            thickness_bottom=variants_pipe_thickness_bottom,
+            thickness_top=variants_pipe_thickness_top,
+            holes=variants_pipe_holes
+        );
+        release_label();
+    }
 }
 
 module cutting_operator(where_coeff, connector_len, thickness) {

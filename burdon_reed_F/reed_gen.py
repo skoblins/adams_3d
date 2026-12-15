@@ -1,4 +1,4 @@
-"""Generate the compact 0.5 mm F reed from the preserved D reference."""
+"""Generate the compact 0.45 mm F reed from the preserved D reference."""
 import ast
 import json
 import math
@@ -15,6 +15,7 @@ try:
 except NameError:
     HERE = os.getcwd()
 PATH = os.path.join(HERE, "burdon_reed_F.FCStd")
+TONGUE_THICKNESS = 0.6
 
 
 def require(condition, message):
@@ -34,7 +35,17 @@ def namespace(source, name):
 def paired_texts():
     drone = App.openDocument(os.path.join(HERE, "..", "burdon_F", "Burdon.FCStd"))
     try:
-        return dict(Reference=drone.Reference.Text, GeometryGenerator=drone.ReedGeometryGenerator.Text,
+        reference = json.loads(drone.Reference.Text)
+        reed = reference["f_reed"]
+        original_thickness = reed["tongue_t"]
+        require(abs(original_thickness-0.5) < 1e-8, "Unexpected F drone reed reference thickness.")
+        reed["tongue_t"] = TONGUE_THICKNESS
+        reed["tongue_variants"] = [TONGUE_THICKNESS]
+        # Preserve the existing clip's pad position with the thinner tongue.
+        reed["lig_preload"] -= original_thickness-TONGUE_THICKNESS
+        require(reed["lig_preload"] > 0, "Existing F ligature has no tongue preload.")
+        return dict(Reference=json.dumps(reference, sort_keys=True),
+                    GeometryGenerator=drone.ReedGeometryGenerator.Text,
                     AcousticGenerator=drone.AcousticGenerator.Text, DroneParameters=drone.Burdon.BuildParameters)
     finally:
         App.closeDocument(drone.Name)
@@ -149,7 +160,7 @@ def geometry(doc):
     require(rp["tail_od"] < 10 and rp["tail_len"] == 15, "F reed tail does not fit its drone seat.")
     scale = settings["tongue_scale"]
     require(abs(rp["tongue_w"]-8*scale) < 1e-8
-            and abs(rp["tongue_t"]-0.5) < 1e-8
+            and abs(rp["tongue_t"]-TONGUE_THICKNESS) < 1e-8
             and abs(rp["tongue_len"]-38*scale) < 1e-8,
             "F tongue dimensions differ from the selected D-based design.")
     tongue_tip = settings["placements"]["Tongue"]["position"][2]+rp["tongue_len"]
@@ -202,7 +213,20 @@ def acoustic_check(doc, reference):
     ns = namespace(doc.AcousticGenerator.Text, "f_acoustics")
     model, reference_model = ns["paired_models"](doc.GeometryGenerator.Text, reference)
     candidate = json.loads(doc.DroneParameters.Text)
-    checks = ns["verify"](reference["drone"], candidate, model, reference_model)
+    baseline = dict(model, P=dict(model["P"], tongue_t=0.5))
+    ns["verify"](reference["drone"], candidate, baseline, reference_model)
+    tested = dict(model, P=dict(model["P"], tongue_t=0.4))
+    frequency = ns["fundamental"](candidate, model)
+    tested_frequency = ns["fundamental"](candidate, tested)
+    compliance, resonance, closing = model["tongue_props"](
+        model["P"]["free_len_nom"], model["P"]["tongue_t"], model["P"])
+    _, _, tested_closing = tested["tongue_props"](
+        tested["P"]["free_len_nom"], tested["P"]["tongue_t"], tested["P"])
+    checks = dict(f_model_hz=frequency, tested_0_4_model_hz=tested_frequency,
+                  change_from_0_4_cents=1200*math.log2(frequency/tested_frequency),
+                  reed_resonance_hz=resonance, reed_compliance=compliance,
+                  closing_pressure_cmH2O=closing/98.0665,
+                  closing_pressure_ratio_to_0_4=closing/tested_closing)
     first, last = reference["settings"]["plug_travel"]
     checks["plug_in_model_hz"] = ns["fundamental"](candidate, model, plug_position=first)
     checks["plug_out_model_hz"] = ns["fundamental"](candidate, model, plug_position=last)
@@ -233,6 +257,9 @@ def check_saved(doc, shapes, reference):
         require(mesh.isSolid() and mesh.CountFacets == facets, f"{name} STL is not closed.")
         require(abs(mesh.BoundBox.ZMin) < 1e-5, f"{name} STL is not on the bed.")
         require(abs(mesh.Volume-local.Volume)/local.Volume < 0.001, f"{name} mesh volume mismatch.")
+        if name == "Tongue":
+            require(abs(mesh.BoundBox.ZLength-TONGUE_THICKNESS) < 1e-5,
+                    "F tongue STL has the wrong print thickness.")
         print_obj = doc.getObject(name+"Mesh")
         require(print_obj.Mesh.isSolid() and print_obj.Mesh.CountFacets == facets,
                 f"Saved {name} print mesh is stale or not closed.")
@@ -259,7 +286,7 @@ def main():
     try:
         texts = paired_texts()
         if action == "build":
-            doc.Label = "Compact F reed - 0.5 mm tongue"
+            doc.Label = "Compact F reed - 0.45 mm tongue"
             for name, text in texts.items():
                 doc.getObject(name).Text = text
             snapshot_ligature(doc)
@@ -273,7 +300,7 @@ def main():
             check_saved(doc, shapes, reference)
         if action == "build":
             names = dict(ReedBody="reed-body-F", Plug="tuning-plug-F",
-                         Ligature="ligature-F", Tongue="tongue-F-0.5")
+                         Ligature="ligature-F", Tongue="tongue-F-0.45")
             for name, shape in shapes.items():
                 obj = doc.getObject(name)
                 obj.Shape = shape

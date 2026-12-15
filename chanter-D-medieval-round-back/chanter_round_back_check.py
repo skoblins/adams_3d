@@ -20,6 +20,9 @@ try:
     HERE = os.path.dirname(os.path.abspath(__file__))
 except NameError:
     HERE = os.getcwd()
+sys.path.insert(0, os.path.join(HERE, "..", "libraries"))
+from chanter_label import check_existing_label
+
 V = App.Vector
 TOL = 1e-3
 CHIMNEY_TOL = 0.1
@@ -33,6 +36,12 @@ def fail(msg):
 
 orig = App.openDocument(os.path.join(HERE, "..", "chanter-D-medieval", "chanter-D-medieval.FCStd"))
 roundd = App.openDocument(os.path.join(HERE, "chanter-D-medieval-round-back.FCStd"))
+for checked in (orig, roundd):
+    try:
+        check_existing_label(checked)
+    except (AttributeError, RuntimeError) as e:
+        print(f"  MISMATCH: {e}", flush=True)
+        os._exit(1)
 vo, vh = orig.getObject("VarSet"), roundd.getObject("VarSet")
 num = lambda q: float(getattr(q, "Value", q))
 bb = lambda shape: shape.optimalBoundingBox(False, False)   # the plain box of lofted B-spline faces is loose

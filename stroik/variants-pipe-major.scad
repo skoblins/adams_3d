@@ -1,5 +1,6 @@
 include <variants-reed-pipe.scad>
 
+variants_pipe_label = "D-round major";
 variants_pipe_len = 200;
 variants_pipe_in_d = 8;
 variants_pipe_thickness_top = 4;

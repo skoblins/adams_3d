@@ -1,0 +1,102 @@
+{
+  "acoustics": {
+    "A": {
+      "cents_from_source": -100.00000000000178,
+      "hz": 119.16346128469843,
+      "resistance": 0.14678781027759596,
+      "resistance_source": 0.1316562832204833,
+      "source_hz": 126.2492894272508,
+      "target_cents_from_source": -100.0
+    },
+    "D": {
+      "cents_from_source": 0.0,
+      "hz": 78.90252096535562,
+      "source_hz": 78.90252096535562
+    },
+    "U": {
+      "cents_from_fourth": 1.1532335413733699e-12,
+      "hz": 158.88461504626468,
+      "resistance": 0.1467878102775872,
+      "target_ratio_to_A": 1.3333333333333333
+    },
+    "model": "burdon_D_168Hz paired reed model (A reed for A and upper D, D reed for D)"
+  },
+  "hashes": {
+    "bagpipe_socket/BagPipeSocket.FCStd": "0b2ac87cc03b0cffc699ba5d13a24b64ebbf600a2550ece21b281b559bab07c9",
+    "burdon_A/Burdon.FCStd": "fee1757cd53123108d1fc10bf63f1a3d6f9274063c943c931d42b0d70ec1d2a3",
+    "burdon_D/Burdon.FCStd": "be30590bc9225ceefd2a5cc7518d5b2c3277d8cfe5eb2915b65afbee39e8906e",
+    "burdon_D_168Hz/Burdon.FCStd": "b1372b78fdb3b197c4206e98617283db7433d10ebe5bccb664f4cd1c7a077195",
+    "burdon_reed_A/burdon_reed_A.FCStd": "13f5d449e58b55ae7435ab2c092ff1d16c7e794bb34f00144f580db4b421542b",
+    "burdon_reed_D/burdon_reed_D.FCStd": "ded5d76f28204577ab7244548354f813b7fce4a1a54a535a143f325fc34c3a0d"
+  },
+  "taper": {
+    "A": 0.1,
+    "D": 0.02,
+    "U": 0.1
+  },
+  "voices": {
+    "A": {
+      "bore_d": 7.8650429562131,
+      "bore_end_d": 8.692942214761848,
+      "bottom_chamfer": 0.4,
+      "channel_len": 682.0617295518324,
+      "exit_bend_r": 5.2,
+      "exit_curl_deg": 60.0,
+      "exit_curl_r": 6.0,
+      "fit_clearance": 0.15,
+      "inlet_bend_r": 5.2,
+      "reed_seat_d": 10.0,
+      "reed_seat_depth": 15.0,
+      "seat_chamfer": 0.5,
+      "socket_bore_r": 10.2,
+      "spigot_len": 50.0,
+      "start_arc_r": 6.8,
+      "tip_chamfer": 0.8,
+      "top_fillet": 3.0,
+      "turns": 2,
+      "wall": 1.2
+    },
+    "D": {
+      "bore_d": 7.92,
+      "bore_end_d": 10.1,
+      "bottom_chamfer": 0.4,
+      "channel_len": 1024.643870584051,
+      "exit_bend_r": 5.2,
+      "exit_curl_deg": 60.0,
+      "exit_curl_r": 6.0,
+      "fit_clearance": 0.15,
+      "inlet_bend_r": 5.2,
+      "reed_seat_d": 10.0,
+      "reed_seat_depth": 15.0,
+      "seat_chamfer": 0.5,
+      "socket_bore_r": 10.2,
+      "spigot_len": 50.0,
+      "start_arc_r": 4.6,
+      "tip_chamfer": 0.8,
+      "top_fillet": 3.0,
+      "turns": 3,
+      "wall": 1.2
+    },
+    "U": {
+      "bore_d": 7.149842981539435,
+      "bore_end_d": 7.9024580322277975,
+      "bottom_chamfer": 0.4,
+      "channel_len": 470.89732072442825,
+      "exit_bend_r": 5.2,
+      "exit_curl_deg": 60.0,
+      "exit_curl_r": 6.0,
+      "fit_clearance": 0.15,
+      "inlet_bend_r": 5.2,
+      "reed_seat_d": 10.0,
+      "reed_seat_depth": 15.0,
+      "seat_chamfer": 0.5,
+      "socket_bore_r": 10.2,
+      "spigot_len": 50.0,
+      "start_arc_r": 6.8,
+      "tip_chamfer": 0.8,
+      "top_fillet": 3.0,
+      "turns": 2,
+      "wall": 1.2
+    }
+  }
+}

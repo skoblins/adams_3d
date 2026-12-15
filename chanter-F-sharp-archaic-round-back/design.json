@@ -1,0 +1,216 @@
+{
+  "record_type": "chanter_design",
+  "status": "uncalibrated",
+  "model_revision": "d-chanter-model-002",
+  "reference_configuration_id": "d-chanter-reference-001",
+  "reference_variant": "round",
+  "fingering": "closed (archaic): all holes closed plays C; each other note opens only its own hole",
+  "tonic": "F",
+  "removed_reference_holes": [
+    3
+  ],
+  "pipe_len_mm": 201.48,
+  "pipe_in_d_mm": 8.0,
+  "outer_radius_mm": {
+    "bell": 12.0,
+    "reed": 8.0
+  },
+  "holes": [
+    {
+      "index": 0,
+      "note": "D",
+      "note_id": "d",
+      "reference_hole_index": 0,
+      "z_mm": 16.71,
+      "pos": 0.082936,
+      "diameter_mm": 8.0,
+      "angle_deg": -20.0,
+      "chimney_mm": 7.668
+    },
+    {
+      "index": 1,
+      "note": "E",
+      "note_id": "e",
+      "reference_hole_index": 1,
+      "z_mm": 55.31,
+      "pos": 0.274519,
+      "diameter_mm": 8.0,
+      "angle_deg": 0.0,
+      "chimney_mm": 6.902
+    },
+    {
+      "index": 2,
+      "note": "F",
+      "note_id": "f",
+      "reference_hole_index": 2,
+      "z_mm": 80.94,
+      "pos": 0.401727,
+      "diameter_mm": 6.0,
+      "angle_deg": 0.0,
+      "chimney_mm": 6.393
+    },
+    {
+      "index": 3,
+      "note": "G",
+      "note_id": "g",
+      "reference_hole_index": 4,
+      "z_mm": 109.09,
+      "pos": 0.541443,
+      "diameter_mm": 7.0,
+      "angle_deg": 0.0,
+      "chimney_mm": 5.834
+    },
+    {
+      "index": 4,
+      "note": "G#",
+      "note_id": "g-sharp",
+      "reference_hole_index": 5,
+      "z_mm": 131.49,
+      "pos": 0.652621,
+      "diameter_mm": 7.0,
+      "angle_deg": 0.0,
+      "chimney_mm": 5.39
+    },
+    {
+      "index": 5,
+      "note": "A#",
+      "note_id": "a-sharp",
+      "reference_hole_index": 6,
+      "z_mm": 153.31,
+      "pos": 0.760919,
+      "diameter_mm": 6.0,
+      "angle_deg": 0.0,
+      "chimney_mm": 4.956
+    },
+    {
+      "index": 6,
+      "note": "C'",
+      "note_id": "c-second",
+      "reference_hole_index": 7,
+      "z_mm": 177.09,
+      "pos": 0.878946,
+      "diameter_mm": 6.0,
+      "angle_deg": 0.0,
+      "chimney_mm": 4.484
+    },
+    {
+      "index": 7,
+      "note": "D'",
+      "note_id": "d-second",
+      "reference_hole_index": 8,
+      "z_mm": 192.3,
+      "pos": 0.954437,
+      "diameter_mm": 6.0,
+      "angle_deg": 180.0,
+      "chimney_mm": 4.182
+    }
+  ],
+  "notes": [
+    {
+      "label": "C",
+      "id": "c",
+      "open_holes": [],
+      "reference_note_id": "c-first",
+      "offset_cents": 0.0,
+      "target_hz": 302.052,
+      "model_hz": 302.044,
+      "error_cents": -0.042
+    },
+    {
+      "label": "D",
+      "id": "d",
+      "open_holes": [
+        0
+      ],
+      "reference_note_id": "d-first",
+      "offset_cents": 0.0,
+      "target_hz": 343.461,
+      "model_hz": 343.464,
+      "error_cents": 0.015
+    },
+    {
+      "label": "E",
+      "id": "e",
+      "open_holes": [
+        1
+      ],
+      "reference_note_id": "e",
+      "offset_cents": 0.0,
+      "target_hz": 411.498,
+      "model_hz": 411.497,
+      "error_cents": -0.002
+    },
+    {
+      "label": "F",
+      "id": "f",
+      "open_holes": [
+        2
+      ],
+      "reference_note_id": "f",
+      "offset_cents": 0.0,
+      "target_hz": 460.128,
+      "model_hz": 460.125,
+      "error_cents": -0.012
+    },
+    {
+      "label": "G",
+      "id": "g",
+      "open_holes": [
+        3
+      ],
+      "reference_note_id": "g",
+      "offset_cents": 0.0,
+      "target_hz": 563.342,
+      "model_hz": 563.297,
+      "error_cents": -0.138
+    },
+    {
+      "label": "G#",
+      "id": "g-sharp",
+      "open_holes": [
+        4
+      ],
+      "reference_note_id": "a",
+      "offset_cents": -100.0,
+      "target_hz": 667.576,
+      "model_hz": 667.624,
+      "error_cents": 0.127
+    },
+    {
+      "label": "A#",
+      "id": "a-sharp",
+      "open_holes": [
+        5
+      ],
+      "reference_note_id": "b-h-between",
+      "offset_cents": -50.0,
+      "target_hz": 839.179,
+      "model_hz": 839.196,
+      "error_cents": 0.035
+    },
+    {
+      "label": "C'",
+      "id": "c-second",
+      "open_holes": [
+        6
+      ],
+      "reference_note_id": "c-second",
+      "offset_cents": 0.0,
+      "target_hz": 1152.932,
+      "model_hz": 1152.874,
+      "error_cents": -0.086
+    },
+    {
+      "label": "D'",
+      "id": "d-second",
+      "open_holes": [
+        7
+      ],
+      "reference_note_id": "d-second",
+      "offset_cents": 0.0,
+      "target_hz": 1331.662,
+      "model_hz": 1331.676,
+      "error_cents": 0.018
+    }
+  ]
+}

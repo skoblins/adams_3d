@@ -14,6 +14,8 @@ The successful PETG reed setup, saved acoustic geometry and experimental reed-bo
 
 The pipe is split at 57 % of its length. The upper part's mortise is 0.1 mm wider and 0.4 mm deeper than the tenon.
 
+The lower part has an engraved release label on its curved rear, for example `D-round minor, v0.0.0`. This vertically printed chanter has no flat back. The label is clear of the joint and acoustic openings.
+
 ## Holes (preset `minor`)
 
 Holes are numbered from the bell end. Front holes face −y, and azimuth 180° is the back (thumb side).
@@ -54,6 +56,7 @@ Document tree:
 - `Assembled`: links showing the exploded instrument (visible by default).
 - `Print`: links in print orientation; these are what gets exported.
 - `generator (chanter_build.py)`: the script that built the document.
+- `generator (chanter_label.py)`: the shared label generator; the resulting text outlines and cut are native geometry.
 
 The horn is lofted through 17 oval sections per surface. Each section is a circle stretched by a non-uniform `Part::Scale` into a B-spline ellipse, then bent (`horn_bend`) and twisted (`horn_twist`) along the horn.
 
@@ -75,3 +78,5 @@ The build script can initialise the parameters from the variant files of the ori
 ```
 
 Both run headless through the FreeCAD Flatpak. In the FreeCAD GUI, run [chanter_export.py](chanter_export.py) as a macro to export the open document, including unsaved parameter edits. The export uses binary STL with a 0.025 mm linear and 2° angular deflection.
+
+For a release, set `RELEASE_VERSION` in `chanter_build.py` to `MAJOR.MINOR.PATCH`, rebuild and export. The text is generated at build time; changing the version requires a rebuild. The OpenSCAD source uses the three integers in `release_version` and labels the active preset as well.

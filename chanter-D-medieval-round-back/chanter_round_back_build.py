@@ -14,6 +14,7 @@ Options (module globals take precedence over environment variables):
 """
 import math
 import os
+import sys
 
 import FreeCAD as App
 
@@ -22,8 +23,13 @@ try:
 except NameError:
     _SCRIPT_DIR = os.getcwd()
 
+sys.path.insert(0, os.path.join(_SCRIPT_DIR, "..", "libraries"))
+from chanter_label import add_label, check_label
+
 DOC_NAME = "chanter_D_medieval_round_back"
 FCSTD = os.path.join(_SCRIPT_DIR, "chanter-D-medieval-round-back.FCStd")
+RELEASE_VERSION = "0.0.0"
+LABEL_TITLES = {name: f"D-flat {name}" for name in ("minor", "major", "7mm")}
 HORN_SECTIONS = 16  # loft intervals per horn surface (fixed topology: edit and rebuild to change)
 BARBS = 6           # barbs per plug
 RELIEF_MIN = 0.02   # mm: smaller chimney differences are left alone
@@ -294,7 +300,7 @@ def round_back_station(doc, name, radius, z):
     return sk
 
 
-def make_chanter(doc, p):
+def make_chanter(doc, p, preset):
     n_holes = len(p["hole_pos"])
     stations = [
         round_back_station(doc, "RoundBell", "$r_bottom", "0 mm"),
@@ -328,7 +334,8 @@ def make_chanter(doc, p):
         cyl(doc, "ReedSeat", "$bag_plug_in_d / 2", "$socket_len + $bag_plug_len + 1 mm", "$pipe_len"),
     ])
     make_collar(doc, clipped, bores)
-    return boolean(doc, "Part::Cut", "Chanter", clipped, bores)
+    unlabelled = boolean(doc, "Part::Cut", "ChanterUnlabelled", clipped, bores)
+    return add_label(doc, unlabelled, LABEL_TITLES[preset], RELEASE_VERSION)
 
 
 def make_collar(doc, body, bores):
@@ -456,7 +463,7 @@ def build(preset="minor"):
     make_varset(doc, p)
     for kind, i, diff in hole_reliefs(p):
         print(f"hole {i}: {kind} ({diff:+.3f} mm chimney difference at the flat back)")
-    bottom, top = make_parts(doc, make_chanter(doc, p))
+    bottom, top = make_parts(doc, make_chanter(doc, p, preset))
     horn = make_horn(doc)
     collar = doc.getObject("CollarFiller")
     parts = group(doc, "Parts", [bottom, top, horn, collar])
@@ -498,6 +505,10 @@ def build(preset="minor"):
 
 
 def check(doc):
+    title = doc.LabelFaces.Text.removesuffix(f", v{RELEASE_VERSION}")
+    if title not in LABEL_TITLES.values():
+        raise RuntimeError(f"unknown label title {title!r}")
+    check_label(doc, title, RELEASE_VERSION)
     bad = [o.Name for o in doc.Objects if {"Invalid", "Error"} & set(o.State)]
     if bad:
         raise RuntimeError(f"objects failed to recompute: {bad}")

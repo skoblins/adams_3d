@@ -1,0 +1,270 @@
+{
+  "record_type": "chanter_design",
+  "status": "uncalibrated",
+  "model_revision": "d-chanter-model-002",
+  "reference_configuration_id": "d-chanter-reference-001",
+  "reference_variant": "round",
+  "baseline_project": "chanter-F-sharp-archaic-round-back",
+  "baseline_design_sha256": "791b73a284ae6bd5dc1bad923a94cb962962c25e22c0dc438b0b4441510cd3a7",
+  "pitch_feedback_sha256": "034526a2caf607a6cfa1063ac168f9a7a004d629f976a8e408003c4b3db32a0e",
+  "pitch_feedback_observation_ids": [
+    "f-sharp-whole-scale-001"
+  ],
+  "pitch_feedback_reports_per_note": {
+    "c": 1,
+    "d": 1,
+    "e": 1,
+    "f": 1,
+    "g": 1,
+    "g-sharp": 1,
+    "a-sharp": 1,
+    "c-second": 1,
+    "d-second": 1
+  },
+  "reported_baseline_tonic": "F#",
+  "assumption": "uniform axial scaling preserves hole-position ratios; empirical reference deviations are combined with uncalibrated modeled changes under comparable reed, horn and playing conditions; uncertainty is unknown",
+  "tonic_note_id": "f",
+  "axial_scale": 1.08864403414731,
+  "fingering": "closed (archaic): all holes closed plays C; each other note opens only its own hole",
+  "tonic": "F",
+  "pipe_len_mm": 219.34,
+  "pipe_in_d_mm": 8.0,
+  "outer_radius_mm": {
+    "bell": 12.0,
+    "reed": 8.0
+  },
+  "holes": [
+    {
+      "index": 0,
+      "note": "D",
+      "note_id": "d",
+      "reference_hole_index": 0,
+      "z_mm": 18.19,
+      "pos": 0.082936,
+      "diameter_mm": 8.0,
+      "angle_deg": -20.0,
+      "chimney_mm": 7.668
+    },
+    {
+      "index": 1,
+      "note": "E",
+      "note_id": "e",
+      "reference_hole_index": 1,
+      "z_mm": 60.21,
+      "pos": 0.274519,
+      "diameter_mm": 8.0,
+      "angle_deg": 0.0,
+      "chimney_mm": 6.902
+    },
+    {
+      "index": 2,
+      "note": "F",
+      "note_id": "f",
+      "reference_hole_index": 2,
+      "z_mm": 88.11,
+      "pos": 0.401727,
+      "diameter_mm": 6.0,
+      "angle_deg": 0.0,
+      "chimney_mm": 6.393
+    },
+    {
+      "index": 3,
+      "note": "G",
+      "note_id": "g",
+      "reference_hole_index": 4,
+      "z_mm": 118.76,
+      "pos": 0.541443,
+      "diameter_mm": 7.0,
+      "angle_deg": 0.0,
+      "chimney_mm": 5.834
+    },
+    {
+      "index": 4,
+      "note": "G#",
+      "note_id": "g-sharp",
+      "reference_hole_index": 5,
+      "z_mm": 143.15,
+      "pos": 0.652621,
+      "diameter_mm": 7.0,
+      "angle_deg": 0.0,
+      "chimney_mm": 5.39
+    },
+    {
+      "index": 5,
+      "note": "A#",
+      "note_id": "a-sharp",
+      "reference_hole_index": 6,
+      "z_mm": 166.9,
+      "pos": 0.760919,
+      "diameter_mm": 6.0,
+      "angle_deg": 0.0,
+      "chimney_mm": 4.956
+    },
+    {
+      "index": 6,
+      "note": "C'",
+      "note_id": "c-second",
+      "reference_hole_index": 7,
+      "z_mm": 192.79,
+      "pos": 0.878946,
+      "diameter_mm": 6.0,
+      "angle_deg": 0.0,
+      "chimney_mm": 4.484
+    },
+    {
+      "index": 7,
+      "note": "D'",
+      "note_id": "d-second",
+      "reference_hole_index": 8,
+      "z_mm": 209.35,
+      "pos": 0.954437,
+      "diameter_mm": 6.0,
+      "angle_deg": 180.0,
+      "chimney_mm": 4.182
+    }
+  ],
+  "notes": [
+    {
+      "label": "C",
+      "id": "c",
+      "open_holes": [],
+      "baseline_model_hz": 302.044,
+      "fitted_reference_deviation_cents": 100.0,
+      "fitted_response_per_modeled_cent": 1.0,
+      "fitted_response_method": "physics-prior",
+      "offset_cents": -100.0,
+      "target_hz": 285.092,
+      "model_hz": 284.085,
+      "error_cents": -6.125,
+      "modeled_shift_cents": -106.125
+    },
+    {
+      "label": "D",
+      "id": "d",
+      "open_holes": [
+        0
+      ],
+      "baseline_model_hz": 343.464,
+      "fitted_reference_deviation_cents": 100.0,
+      "fitted_response_per_modeled_cent": 1.0,
+      "fitted_response_method": "physics-prior",
+      "offset_cents": -100.0,
+      "target_hz": 324.187,
+      "model_hz": 321.872,
+      "error_cents": -12.406,
+      "modeled_shift_cents": -112.406
+    },
+    {
+      "label": "E",
+      "id": "e",
+      "open_holes": [
+        1
+      ],
+      "baseline_model_hz": 411.497,
+      "fitted_reference_deviation_cents": 100.0,
+      "fitted_response_per_modeled_cent": 1.0,
+      "fitted_response_method": "physics-prior",
+      "offset_cents": -100.0,
+      "target_hz": 388.402,
+      "model_hz": 386.759,
+      "error_cents": -7.338,
+      "modeled_shift_cents": -107.338
+    },
+    {
+      "label": "F",
+      "id": "f",
+      "open_holes": [
+        2
+      ],
+      "baseline_model_hz": 460.125,
+      "fitted_reference_deviation_cents": 100.0,
+      "fitted_response_per_modeled_cent": 1.0,
+      "fitted_response_method": "physics-prior",
+      "offset_cents": -100.0,
+      "target_hz": 434.3,
+      "model_hz": 434.31,
+      "error_cents": 0.041,
+      "modeled_shift_cents": -99.959
+    },
+    {
+      "label": "G",
+      "id": "g",
+      "open_holes": [
+        3
+      ],
+      "baseline_model_hz": 563.297,
+      "fitted_reference_deviation_cents": 100.0,
+      "fitted_response_per_modeled_cent": 1.0,
+      "fitted_response_method": "physics-prior",
+      "offset_cents": -100.0,
+      "target_hz": 531.681,
+      "model_hz": 533.348,
+      "error_cents": 5.42,
+      "modeled_shift_cents": -94.58
+    },
+    {
+      "label": "G#",
+      "id": "g-sharp",
+      "open_holes": [
+        4
+      ],
+      "baseline_model_hz": 667.625,
+      "fitted_reference_deviation_cents": 100.0,
+      "fitted_response_per_modeled_cent": 1.0,
+      "fitted_response_method": "physics-prior",
+      "offset_cents": -100.0,
+      "target_hz": 630.154,
+      "model_hz": 635.374,
+      "error_cents": 14.282,
+      "modeled_shift_cents": -85.718
+    },
+    {
+      "label": "A#",
+      "id": "a-sharp",
+      "open_holes": [
+        5
+      ],
+      "baseline_model_hz": 839.196,
+      "fitted_reference_deviation_cents": 100.0,
+      "fitted_response_per_modeled_cent": 1.0,
+      "fitted_response_method": "physics-prior",
+      "offset_cents": -100.0,
+      "target_hz": 792.095,
+      "model_hz": 814.7,
+      "error_cents": 48.713,
+      "modeled_shift_cents": -51.287
+    },
+    {
+      "label": "C'",
+      "id": "c-second",
+      "open_holes": [
+        6
+      ],
+      "baseline_model_hz": 1152.875,
+      "fitted_reference_deviation_cents": 100.0,
+      "fitted_response_per_modeled_cent": 1.0,
+      "fitted_response_method": "physics-prior",
+      "offset_cents": -100.0,
+      "target_hz": 1088.169,
+      "model_hz": 1106.415,
+      "error_cents": 28.789,
+      "modeled_shift_cents": -71.211
+    },
+    {
+      "label": "D'",
+      "id": "d-second",
+      "open_holes": [
+        7
+      ],
+      "baseline_model_hz": 1331.676,
+      "fitted_reference_deviation_cents": 100.0,
+      "fitted_response_per_modeled_cent": 1.0,
+      "fitted_response_method": "physics-prior",
+      "offset_cents": -100.0,
+      "target_hz": 1256.935,
+      "model_hz": 1265.091,
+      "error_cents": 11.197,
+      "modeled_shift_cents": -88.803
+    }
+  ]
+}

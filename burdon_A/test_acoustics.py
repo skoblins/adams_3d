@@ -1,5 +1,6 @@
 """Focused A prototype acoustic regressions; run with headless freecadcmd."""
 import json
+import math
 import os
 import unittest
 
@@ -21,13 +22,18 @@ class AcousticTests(unittest.TestCase):
         finally:
             App.closeDocument(doc.Name)
 
-    def test_coupled_solve_matches_fifth_and_resistance(self):
+    def test_solve_raises_tested_pitch_one_semitone_without_changing_bore(self):
         candidate, info = self.acoustic["solve"](
             self.reference["drone"], self.model, self.reference_model)
         self.assertLess(abs(info["error_cents"]), 0.1)
-        self.assertLess(abs(info["resistance_ratio"]-1), 0.001)
         self.assertLess(abs(info["refinement_cents"]), 0.1)
-        self.assertAlmostEqual(info["frequency_ratio"], 1.5*2**(-2/12), places=7)
+        tested = dict(candidate, channel_len=657.8923726170013)
+        tested_hz = self.acoustic["fundamental"](tested, self.model)
+        self.assertAlmostEqual(1200*math.log2(info["a_model_hz"]/tested_hz),
+                               100, delta=0.1)
+        self.assertLess(candidate["channel_len"], tested["channel_len"])
+        self.assertAlmostEqual(candidate["bore_d"], 8.278992585487474, places=9)
+        self.assertAlmostEqual(info["frequency_ratio"], 1.5*2**(-1/12), places=7)
         # Closing pressure scales with the gap opened beyond D's equal-pressure 2/3 gap.
         settings = self.reference["settings"]
         self.assertAlmostEqual(info["closing_pressure_ratio"],

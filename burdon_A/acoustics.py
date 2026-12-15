@@ -32,11 +32,11 @@ def paired_models(source, reference):
             reed_model(source, d, settings["d_plug_position"], 15.0))
 
 
-# Main-bore inlet/outlet diameter ratio; 1 gives a constant bore.
-PROFILE_RATIO = 1.0
-# Modeled A/D ratio: the uncalibrated model's 3:2 fifth sounds a whole tone
-# sharp on hardware, so the design target is lowered by 200 cents.
-TARGET_RATIO = 1.5*2**(-2/12)
+# Preserve the bore of the tested G-sharp prototype while raising its model
+# fundamental by 100 cents.
+BORE_DIAMETER = 8.278992585487474
+TESTED_LENGTH = 657.8923726170013
+TARGET_RATIO = 1.5*2**(-1/12)
 
 
 def taper_integral(length, first, last, power):
@@ -133,30 +133,11 @@ def solve(reference, model, reference_model=None):
     require(abs(reference["channel_len"]-876.09593) < 1e-6, "Expected the fixed D reference.")
     fd = fundamental(reference, reference_model)
     target = fd*TARGET_RATIO
-    rd = resistance(reference, reference_model["P"])
-
-    def candidate(scale):
-        bore_d = reference["bore_d"]*scale
-        p = dict(reference, bore_d=bore_d, bore_end_d=bore_d/PROFILE_RATIO)
-        transition = (p["reed_seat_d"]-p["bore_d"])/2
-        fixed_resistance = (p["reed_seat_depth"]/model["P"]["bore_d"]**4
-                            +taper_integral(transition, p["reed_seat_d"], p["bore_d"], 4))
-        main = (rd-fixed_resistance)/taper_integral(1, p["bore_d"], p["bore_end_d"], 4)
-        require(main > 0, "No positive channel length at the requested resistance.")
-        p["channel_len"] = p["reed_seat_depth"]+transition+main
-        return p
-
-    fn = lambda s: residual(target, candidate(s), model)
-    # The main bore must stay narrower than the 10 mm reed seat.
-    top = math.floor(100*reference["reed_seat_d"]/reference["bore_d"])-51
-    intervals = [(0.5+i/100, 0.5+(i+1)/100) for i in range(top)]
-    roots = [bisect(fn, lo, hi) for lo, hi in intervals if fn(lo)*fn(hi) < 0]
-    roots = [root for root in roots if abs(fn(root)) < 1e-12]
-    require(len(roots) == 1, "Ambiguous A diameter scale resonance.")
-    scale = roots[0]
-    p = candidate(scale)
+    p = dict(reference, bore_d=BORE_DIAMETER, bore_end_d=BORE_DIAMETER)
+    fn = lambda length: residual(target, dict(p, channel_len=length), model)
+    p["channel_len"] = bisect(fn, TESTED_LENGTH*0.75, TESTED_LENGTH)
+    require(abs(fn(p["channel_len"])) < 1e-12, "Length solve found an impedance pole.")
     info = verify(reference, p, model, reference_model)
-    info["diameter_scale"] = scale
     return p, info
 
 
@@ -171,10 +152,10 @@ def verify(reference, candidate, model, reference_model=None):
     d_resistance = resistance(reference, reference_model["P"])
     a_resistance = resistance(candidate, model["P"])
     ratio = a_resistance/d_resistance
-    require(abs(candidate["bore_d"]/candidate["bore_end_d"]-PROFILE_RATIO) < 1e-9,
-            "Main bore profile differs from the design ratio.")
+    require(abs(candidate["bore_d"]-BORE_DIAMETER) < 1e-9
+            and abs(candidate["bore_end_d"]-BORE_DIAMETER) < 1e-9,
+            "Main bore differs from the tested constant profile.")
     require(abs(error) < 0.1 and abs(refinement) < 0.1, "A/D pitch ratio or refinement exceeds 0.1 cent.")
-    require(abs(ratio-1) < 0.001, "Steady resistance proxy differs by more than 0.1%.")
     rp, drp = model["P"], reference_model["P"]
     C, fr, closing = model["tongue_props"](rp["free_len_nom"], rp["tongue_t"], rp)
     _, dfr, dclosing = reference_model["tongue_props"](

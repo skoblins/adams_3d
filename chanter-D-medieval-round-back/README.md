@@ -18,6 +18,8 @@ All five binary STL files are already oriented for printing.
 
 Choose **either the whole chanter or the bottom and top pair**, then print the collar filler and horn. The whole chanter fits a 250 x 210 x 220 mm Prusa MK4 bed with about 37 mm footprint margin in each direction.
 
+The flat back of the whole chanter and split bottom is recessed with its preset and release, for example `D-flat minor, v0.0.0`. The 0.4 mm-deep lettering leaves the surrounding bed-contact surface intact; the narrow lettering requires short bridges.
+
 The rounded rear exterior and collar filler have no support-requiring surfaces above the 45-degree overhang limit. The horizontal circular bore and reed seat still need normal hole bridging; the round plugs and barbs retain their overhangs. A brim helps the plugs, which touch the bed along a line. The horn needs its own support settings.
 
 ## Body and back
@@ -76,6 +78,7 @@ The document includes:
 - `Print`: split parts, horn and filler in print orientation;
 - `PrintWhole`: the unsplit chanter in print orientation;
 - `generator (chanter_round_back_build.py)`: the embedded build script.
+- `generator (chanter_label.py)`: the embedded shared label generator.
 
 The rear profile is fully constrained. Supported presets are `minor` (default), `major` and `7mm`. After changing dimensions, validate the rear slopes, joint walls, collar and bed fit; arbitrary combinations are not guaranteed to remain printable.
 
@@ -89,6 +92,8 @@ The rear profile is fully constrained. Supported presets are `minor` (default), 
 ```
 
 The scripts run headless through the FreeCAD Flatpak. `build` refuses to overwrite an existing document without `--force`. `export` uses binary STL, 0.025 mm linear deflection, 2-degree angular deflection and `Relative=False`; it rejects non-solid meshes.
+
+Set `RELEASE_VERSION` in `chanter_round_back_build.py` to `MAJOR.MINOR.PATCH`, then rebuild and export to change the release label. The text outlines are generated at build time and stored in the model as native geometry.
 
 `check` compares the saved document with the existing round and hex reference documents. These references must have matching acoustic preset values. It checks bores, holes/chimneys, horn, joint walls, circular front, side silhouette, back contact, filler fit, feather-tip deviation, layout intersections, MK4 fit and embedded generator consistency. `overhang` reports internal arches and plug overhangs and fails if the new curved exterior or filler needs support above the limit.
 

@@ -1,5 +1,6 @@
 include <variants-reed-pipe.scad>
 
+variants_pipe_label = "D-round 7mm";
 variants_pipe_len = 198;
 variants_pipe_in_d = 7;
 variants_pipe_thickness_top = 3.5;

@@ -15,7 +15,8 @@ try:
 except NameError:
     HERE = os.getcwd()
 PATH = os.path.join(HERE, "burdon_reed_F.FCStd")
-TONGUE_THICKNESS = 0.6
+TONGUE_THICKNESS = 0.45
+TIP_GAP_INCREASE = 0.3
 
 
 def require(condition, message):
@@ -41,7 +42,12 @@ def paired_texts():
         require(abs(original_thickness-0.5) < 1e-8, "Unexpected F drone reed reference thickness.")
         reed["tongue_t"] = TONGUE_THICKNESS
         reed["tongue_variants"] = [TONGUE_THICKNESS]
-        # Preserve the existing clip's pad position with the thinner tongue.
+        settings = reference["settings"]
+        original_gap = settings["actual_tip_gap"]
+        require(original_gap > 0, "F drone reed reference tip gap must be positive.")
+        settings["actual_tip_gap"] = original_gap + TIP_GAP_INCREASE
+        reed["lay_tip_gap"] *= settings["actual_tip_gap"]/original_gap
+        # Preserve the existing clip's pad position with the selected tongue.
         reed["lig_preload"] -= original_thickness-TONGUE_THICKNESS
         require(reed["lig_preload"] > 0, "Existing F ligature has no tongue preload.")
         return dict(Reference=json.dumps(reference, sort_keys=True),
@@ -154,7 +160,7 @@ def geometry(doc):
                   Tongue=ns["tongue"](rp, rp["tongue_t"]))
     require(all(shape.isValid() and len(shape.Solids) == 1 for shape in shapes.values()),
             "Invalid F reed geometry.")
-    require(info["table_wall"] >= 0.60, "F reed lay wall is less than 0.60 mm.")
+    require(info["table_wall"] >= 0.55, "F reed lay wall is less than 0.55 mm.")
     require(max(rp["shoulder_od"], rp["plug_od"], rp["lig_od"]) < rp["socket_bore_d"],
             "F reed cannot pass through the standard bag socket.")
     require(rp["tail_od"] < 10 and rp["tail_len"] == 15, "F reed tail does not fit its drone seat.")

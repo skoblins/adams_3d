@@ -10,38 +10,39 @@ preserved in the [canonical A drone](../burdon_A/README.md).
 
 | Feature | Value |
 |---|---:|
-| Reed-seat face to outlet centreline | **717.962466 mm** |
-| Main bore, constant diameter | **8.466185 mm** |
+| Reed-seat face to outlet centreline | **776.147905 mm** |
+| Main bore, linear taper | **7.838273 mm** inlet to **9.580111 mm** outlet (inlet/outlet 0.90/1.10) |
 | Spiral layout | Three folded turns |
-| Disc diameter | **93.329 mm** |
-| Print height | **70.532 mm** |
-| Minimum validated inter-channel wall | **1.200 mm** |
+| Disc diameter | **102.241 mm** |
+| Print height | **72.760 mm** |
+| Minimum validated inter-channel wall | **1.612 mm** |
 | Reed seat | **10 mm diameter x 15 mm deep** |
 | Standard bag-socket spigot | **20.1 mm diameter x 50 mm insertion** |
 
-The constant bore keeps the pitch steadier with rising blowing pressure than
-a widening bore does. The measured maximum insertion diameter above the disc
-is **20.1 mm**.
+The inlet and outlet diameters differ by 20 % of their mean (10 % below the
+mean at the inlet, 10 % above it at the outlet) so the pitch falls less with
+rising blowing pressure. The acoustic solve preserves the steady channel
+resistance proxy. The measured maximum insertion diameter above the disc is
+**20.1 mm**.
 The airway inlet and outlet are open. The underside has **24 pt**, **0.4 mm
 deep** engraved text:
 
 ```
-L: 718mm
-d: 8.47 mm
+L: 776mm
+d: 7.84 ->
+9.58 mm
 ```
 
-The engraving clears the airway by **12.07 mm**. The compatible F reed has an
+The engraving clears the airway by **9.98 mm**. The compatible F reed has an
 8 mm bore through its tail and a 9.7 mm OD tail for the existing seat.
 The upper disc face is also engraved **`F`**, upright, in 24 pt text
 0.4 mm deep, with at least 0.8 mm of backing.
 
 ## Acoustic design
 
-The drone remains unchanged after hardware tests with a 0.4 mm tongue; the
-paired reed now offers a 0.45 mm tongue for an intermediate stiffness.
-The original design calculation used a **0.5 mm** tongue and 0.8 mm tip
-opening, and represents the F chamber, transitions, tuning plug and constant
-bore independently of the D reference. With that original modeled tongue:
+The drone design calculation uses a **0.5 mm** tongue and 0.8 mm tip
+opening, and represents the F chamber, transitions, tuning plug and tapered
+bore independently of the D reference. With that modeled tongue:
 
 - D / F modeled fundamentals: **89.170975 / 106.042758 Hz**; ratio
   **1.189207115** (300 cents).
@@ -55,15 +56,15 @@ bore independently of the D reference. With that original modeled tongue:
 These are comparative, uncalibrated model results, not measured playing pitch,
 airflow or pressure. The model omits self-oscillating mean flow, reed onset,
 choking, turbulence, bend losses and pressure-dependent tuning. Equal proxy
-values do not prove equal air consumption or playing pressure. The model
-predicts a 61.5-cent rise when changing the tongue from 0.4 to 0.45 mm at the
-same nominal settings; the actual change requires a hardware test. Test the F and D
+values do not prove equal real-world air consumption or playing pressure. See the
+[reed model](../burdon_reed_F/README.md) for the paired reed's settings.
+Test the F and D
 under the same conditions at low, normal and high bag pressure.
 
 ## Printing and regeneration
 
 Print `burdon (Meshed).stl` disc-down, spigot-up in airtight PETG, keeping
-supports out of the airway. The binary STL is meshed with **0.025 mm linear /
+supports out of the airway. The binary STL is meshed with **0.024 mm linear /
 2 degree angular deflection**, `Relative=False`.
 
 The [FreeCAD document](Burdon.FCStd) contains the body, parameters, hidden

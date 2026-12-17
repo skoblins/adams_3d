@@ -131,6 +131,7 @@ def references():
     require(design["hashes"] == hashes,
             "Source documents changed since design.json; rerun 'burdon-da.sh design'.")
     refs = {voice: design["voices"][voice] for voice in VOICES}
+    refs["baseline_voices"] = design["baseline_voices"]
     for voice in VOICES:
         for key in ("reed_seat_d", "reed_seat_depth", "spigot_len"):
             require(refs[voice][key] == src[voice][key], f"{voice} design changed the {key} interface.")
@@ -236,7 +237,7 @@ def segments_for(length, R):
     return max(4, round(length/R/(math.pi/4)))
 
 
-def plan(refs, cfg):
+def baseline_plan(refs, cfg):
     """Nest the helices (upper D inside, D outside) and stack their feeds so each outer feed
     passes above the inner coils; the tallest minimum-pitch coil sets the can height."""
     zb = max(zb_level(cfg, refs[v]) for v in VOICES)
@@ -286,6 +287,35 @@ def plan(refs, cfg):
         pitch = pitch_at(v, theta, z)
         require(pitch >= floor[v]-1e-6, v+" coil pitch is below its wall minimum.")
         result[v] = (radius[v], theta, segments[v], z, pitch)
+    return result
+
+
+def plan(refs, cfg):
+    """Keep the played upper-D path and its outlet fixed while re-solving D and A."""
+    original = baseline_plan(refs["baseline_voices"], cfg)
+    result = dict(original)
+    result["zb"] = {v: max(original["zb"], zb_level(cfg, refs[v])) for v in VOICES}
+    qt = math.tan(TRANSITION/4)
+    tip = original["tip"]
+    for v in ("D", "A"):
+        p = refs[v]
+        R, _, _, z, _ = original[v]
+        zb = result["zb"][v]
+        n = segments_for(p["channel_len"]-(tip-z), R)
+
+        def pitch_at(theta):
+            return (z-zb)/(n+qt/math.tan(theta/n/4))*n*2*math.pi/theta
+
+        def length(theta):
+            return Part.Wire(coil(p, cfg, v, R, theta, n, z, pitch_at(theta),
+                                  tip, zb)[0]).Length
+
+        guess = (p["channel_len"]-(tip-z))/R
+        theta = solve(length, guess, p["channel_len"])
+        pitch = pitch_at(theta)
+        require(pitch >= min_pitch(p, cfg, R)+cfg["pitch_margin"]-1e-6,
+                v+" coil pitch is below its wall minimum.")
+        result[v] = (R, theta, n, z, pitch)
     return result
 
 
@@ -441,13 +471,13 @@ def generate(refs, reeds, cfg):
     require(cfg["flange_d"] <= 58 and cfg["spigot_d"]+2*cfg["seal_wall"] < 51,
             "Socket dimensions exceed the retained insertion envelope or thread wall.")
     layout = plan(refs, cfg)
-    top, tip, zb = layout["top"], layout["tip"], layout["zb"]
+    top, tip = layout["top"], layout["tip"]
     shapes, layouts, stations, pieces = {}, {}, {}, {}
     cutters = []
     for voice in VOICES:
         p, reed = refs[voice], reeds[voice]
         R, theta, n, z_feed, pitch = layout[voice]
-        edges, out, info = coil(p, cfg, voice, R, theta, n, z_feed, pitch, tip, zb)
+        edges, out, info = coil(p, cfg, voice, R, theta, n, z_feed, pitch, tip, layout["zb"][voice])
         spine = Part.Wire(edges)
         require(abs(spine.Length-p["channel_len"]) < 1e-4, f"{voice} length allocation failed.")
         airway, samples, edge_pieces = sweep(edges, p)

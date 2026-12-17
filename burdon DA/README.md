@@ -19,21 +19,22 @@ A reed model for A and the upper D. The saved [D drone](../burdon_D/Burdon.FCStd
 interface (10 mm seat, 15 mm deep) and the starting bores.
 
 Every bore widens linearly from the end of the reed-seat transition to the
-outlet. A taper of X % is half narrower at the inlet and half wider at the
-outlet than the source bore:
+outlet. For A and upper D, taper is the diameter difference divided by the
+mean diameter:
 
 | Voice | Taper | Bore | Channel length | Model target |
 |---|---:|---|---:|---|
-| D | 2 % | 7.92 to 10.10 mm | 1024.644 mm | Same model pitch as the D drone |
-| A | 10 % | 7.865 to 8.693 mm | 682.062 mm | 100 cents below the A drone |
+| D | 31.4% of inlet | 7.760 to 10.200 mm | 1033.054 mm | Same model pitch as the D drone |
+| A | 15% of mean | 7.717 to 8.968 mm | 695.495 mm | Preserve previous modeled pitch and resistance |
 | Upper D | 10 % | 7.150 to 7.902 mm | 470.897 mm | Fourth (4/3) above the new A, same laminar resistance as A |
 
-The wider outlets and narrower inlets stabilise the pitch against bag
-pressure. The A channel is lengthened to put its model pitch 100 cents below
-the reference A drone. The upper D
-uses the same taper as A and the same resistance, so both A-reed voices
-respond equally to pressure. The model gives relative pitches only; tune the
-printed voices with the reed plugs.
+The D inlet is 3% smaller than the original 8 mm inlet and the outlet is 2%
+larger than the original 10 mm outlet. Its length is solved to retain the
+last design's modeled pitch. For A, the mean bore and length are solved
+together to preserve the last design's modeled pitch and laminar resistance.
+The upper-D airway, including its complete path, is unchanged. The resistance
+is a proxy for flow, not a guarantee of matching playing pressure or air
+consumption; pitch stability and cutoff also require playing tests.
 
 Each channel starts at its reed-seat face. The inserted reed provides the
 first 15 mm of 8 mm bore; a 45-degree cone then narrows the 10 mm seat to the
@@ -49,9 +50,9 @@ seen from above. The shortest voice is innermost:
 | Coil | Upper D (inner) | A (middle) | D (outer) |
 |---|---:|---:|---:|
 | Helix centreline radius | 17.0 mm | 26.80 mm | 37.69 mm |
-| Pitch | 10.39 mm | 13.81 mm | 15.14 mm |
-| Turns | 3.18 | 3.07 | 3.51 |
-| Minimum wall between own folds | 1.64 mm | 3.72 mm | 4.36 mm |
+| Pitch | 10.39 mm | 13.47 mm | 14.98 mm |
+| Turns | 3.18 | 3.15 | 3.55 |
+| Minimum wall between own folds | 1.64 mm | 3.51 mm | 4.14 mm |
 | Level feed height | 40.60 mm | 50.40 mm | 61.29 mm |
 
 The reed seats sit on an equilateral triangle, 12 mm from the axis (20.78 mm
@@ -62,11 +63,12 @@ Each channel drops vertically from its seat, then turns through a 7 mm-radius
 bend into a level feed arc that joins its helix tangentially. The feeds are
 stacked so each outer feed passes above the inner coils. Constant-pitch helix
 turns, built as cubic Bézier segments, follow 45-degree easing transitions.
-A 6.25 mm-radius bend at the bottom turns each channel straight down. The
+A 6.25 mm-radius bend at the bottom turns A and upper D straight down; the
+D bend has a 6.30 mm radius. The
 three outlets open through the flat lower face on separate rings. None
 feeds a shared downstream chamber or added tuning pipe.
 
-The can body is **89 mm diameter × 67.54 mm** high. With the spigot, the
+The can body is **89.2 mm diameter × 67.54 mm** high. With the spigot, the
 total print height is **117.54 mm**. The upper-D coil runs at its minimum
 pitch: its bore and wall, plus a 1.2 mm `pitch_margin` that keeps the feed
 and outlet transitions clear of the adjacent turn. This sets the can height;
@@ -220,7 +222,8 @@ changing the defaults and rebuilding persists a new assembly.
 
 Checks cover the acoustic design (re-solved and compared with
 `design.json`: D pitch unchanged, A 100 cents lower, upper D a fourth above
-A with equal resistance), reference hashes, 0.0001 mm centreline-length agreement,
+A with equal resistance, A resistance unchanged), the preserved upper-D
+path, reference hashes, 0.0001 mm centreline-length agreement,
 0.001 mm sampled CAD bore diameters, valid connected solids, channel walls
 and separation, reed fit and circular insertion envelopes, zero-interference
 seals, stock assembly and bag gap, reservoir clearance at full plug travel,

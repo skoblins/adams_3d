@@ -194,6 +194,22 @@ def geometry_build(doc, p, action):
     return geometry, spine, part, info
 
 
+def export_mesh(doc):
+    import MeshPart
+    # The OCC mesher occasionally leaves the tapered body open at exactly 0.025 mm;
+    # a marginally finer deflection closes it.
+    for linear in (0.025, 0.024, 0.0225, 0.02):
+        mesh = MeshPart.meshFromShape(Shape=doc.Burdon.Shape, LinearDeflection=linear,
+                                     AngularDeflection=math.radians(2), Relative=False)
+        if mesh.isSolid():
+            break
+    require(mesh.isSolid(), "F mesh is not closed.")
+    mesh.write(os.path.join(HERE, "burdon (Meshed).stl"), "STL")
+    doc.Mesh.Mesh = mesh
+    doc.Mesh.Visibility = False
+    print("EXPORTED F mesh", mesh.CountFacets, "facets at", linear, "mm linear deflection")
+
+
 def check_saved(doc, p, part, spine, info):
     require(doc.Burdon.Shape.isValid() and len(doc.Burdon.Shape.Solids) == 1, "Invalid saved F body.")
     require(doc.Burdon.Shape.cut(part).Volume+part.cut(doc.Burdon.Shape).Volume < 0.01,
@@ -260,7 +276,7 @@ def main():
             doc.ChannelSpine.Visibility = False
             doc.Mesh.Visibility = False
             doc.recompute()
-            geometry["export_mesh"](doc)
+            export_mesh(doc)
             doc.saveAs(PATH)
             print("SAVED", PATH)
         else:
@@ -268,7 +284,7 @@ def main():
                     "Saved F body is stale.")
             require(abs(doc.ChannelSpine.Shape.Length-p["channel_len"]) < 1e-4, "Saved F spine is stale.")
             if action == "export":
-                geometry["export_mesh"](doc)
+                export_mesh(doc)
                 doc.save()
         check_saved(doc, p, part, spine, info)
         print("F DESIGN", json.dumps(p, sort_keys=True))

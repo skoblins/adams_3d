@@ -10,8 +10,11 @@ HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() els
 sys.path.insert(0, HERE)
 from burdon_da_build import DESIGN, ROOT, VOICES, namespace, require, sources
 
-# Total taper as a fraction of the source bore: half narrower at the inlet, half wider at the outlet.
-TAPER = {"D": 0.02, "A": 0.10, "U": 0.10}
+# A and upper-D taper is the diameter difference divided by the mean diameter.
+BASELINE_TAPER = {"D": 0.02, "A": 0.10, "U": 0.10}
+A_TAPER = 0.15
+D_INLET_FACTOR = 0.97
+D_OUTLET_FACTOR = 1.02
 A_SHIFT_CENTS = -100.0
 U_RATIO_TO_A = 4/3
 
@@ -50,14 +53,15 @@ def length_for(ac, p, m, target, lo, hi, steps=200):
     return min(roots, key=lambda x: abs(x-p["channel_len"]))
 
 
-def design(src):
+def baseline_design(src):
     ac, mA, mD = model()
     D, A, U = src["D"], src["A"], src["U"]
     fD, fA = ac["fundamental"](D, mD), ac["fundamental"](A, mA)
-    d = dict(D, bore_d=D["bore_d"]*(1-TAPER["D"]/2), bore_end_d=D["bore_end_d"]*(1+TAPER["D"]/2))
+    d = dict(D, bore_d=D["bore_d"]*(1-BASELINE_TAPER["D"]/2),
+             bore_end_d=D["bore_end_d"]*(1+BASELINE_TAPER["D"]/2))
     d["channel_len"] = length_for(ac, d, mD, fD, 0.9*D["channel_len"], 1.1*D["channel_len"])
     require(abs(A["bore_d"]-A["bore_end_d"]) < 1e-9, "Source A bore is not constant.")
-    a = tapered(A, A["bore_d"], TAPER["A"])
+    a = tapered(A, A["bore_d"], BASELINE_TAPER["A"])
     a_target = fA*2**(A_SHIFT_CENTS/1200)
     a["channel_len"] = length_for(ac, a, mA, a_target, 0.95*A["channel_len"], 1.25*A["channel_len"])
     fa = ac["fundamental"](a, mA)
@@ -66,10 +70,10 @@ def design(src):
 
     def at_length(length):
         def excess(mean):
-            return ac["resistance"](dict(tapered(U, mean, TAPER["U"]), channel_len=length),
+            return ac["resistance"](dict(tapered(U, mean, BASELINE_TAPER["U"]), channel_len=length),
                                     mA["P"])-resistance
-        mean = ac["bisect"](excess, 2.0, (U["reed_seat_d"]-1e-4)/(1+TAPER["U"]/2))
-        return dict(tapered(U, mean, TAPER["U"]), channel_len=length)
+        mean = ac["bisect"](excess, 2.0, (U["reed_seat_d"]-1e-4)/(1+BASELINE_TAPER["U"]/2))
+        return dict(tapered(U, mean, BASELINE_TAPER["U"]), channel_len=length)
 
     lo, hi, steps = 0.25*a["channel_len"], a["channel_len"], 128
     points = [lo+(hi-lo)*i/steps for i in range(steps+1)]
@@ -94,7 +98,60 @@ def design(src):
     acoustics["D"]["cents_from_source"] = cents(acoustics["D"]["hz"], fD)
     acoustics["A"]["cents_from_source"] = cents(fa, fA)
     acoustics["U"]["cents_from_fourth"] = cents(acoustics["U"]["hz"], u_target)
-    return dict(taper=TAPER, voices={v: voices[v] for v in VOICES}, acoustics=acoustics)
+    return dict(voices={v: voices[v] for v in VOICES}, acoustics=acoustics)
+
+
+def design(src):
+    baseline = baseline_design(src)
+    ac, mA, mD = model()
+    D, A = src["D"], src["A"]
+    previous = baseline["voices"]
+    d = dict(D, bore_d=D["bore_d"]*D_INLET_FACTOR,
+             bore_end_d=D["bore_end_d"]*D_OUTLET_FACTOR)
+    fD = ac["fundamental"](previous["D"], mD)
+    d["channel_len"] = length_for(ac, d, mD, fD, 0.9*D["channel_len"], 1.1*D["channel_len"])
+    target_frequency = ac["fundamental"](previous["A"], mA)
+    target_resistance = ac["resistance"](previous["A"], mA["P"])
+
+    def at_length(length):
+        def excess(mean):
+            candidate = dict(tapered(A, mean, A_TAPER), channel_len=length)
+            return ac["resistance"](candidate, mA["P"])-target_resistance
+        mean = ac["bisect"](excess, 2.0, (A["reed_seat_d"]-1e-4)/(1+A_TAPER/2))
+        return dict(tapered(A, mean, A_TAPER), channel_len=length)
+
+    lo, hi, steps = 0.85*previous["A"]["channel_len"], 1.15*previous["A"]["channel_len"], 100
+    points = [lo+(hi-lo)*i/steps for i in range(steps+1)]
+    values = [ac["residual"](target_frequency, at_length(x), mA) for x in points]
+    roots = []
+    for i in range(steps):
+        if values[i]*values[i+1] < 0:
+            length = ac["bisect"](
+                lambda x: ac["residual"](target_frequency, at_length(x), mA),
+                points[i], points[i+1])
+            candidate = at_length(length)
+            if abs(cents(ac["fundamental"](candidate, mA), target_frequency)) < 0.05:
+                roots.append(candidate)
+    require(roots, "No 15% A profile preserves modeled pitch and resistance.")
+    a = min(roots, key=lambda p: abs(p["channel_len"]-previous["A"]["channel_len"]))
+    u = previous["U"]
+    fa, fu = ac["fundamental"](a, mA), ac["fundamental"](u, mA)
+    return dict(
+        taper=dict(A=A_TAPER, U=BASELINE_TAPER["U"]),
+        baseline_voices=previous,
+        voices=dict(D=d, A=a, U=u),
+        acoustics=dict(
+            model=baseline["acoustics"]["model"],
+            D=dict(source_hz=fD, hz=ac["fundamental"](d, mD),
+                   cents_from_source=cents(ac["fundamental"](d, mD), fD)),
+            A=dict(source_hz=baseline["acoustics"]["A"]["source_hz"], hz=fa,
+                   target_cents_from_source=A_SHIFT_CENTS,
+                   cents_from_source=cents(fa, baseline["acoustics"]["A"]["source_hz"]),
+                   resistance=ac["resistance"](a, mA["P"]),
+                   resistance_previous=target_resistance),
+            U=dict(hz=fu, target_ratio_to_A=U_RATIO_TO_A,
+                   cents_from_fourth=cents(fu, fa*U_RATIO_TO_A),
+                   resistance=ac["resistance"](u, mA["P"]))))
 
 
 def verify(result):
@@ -104,6 +161,18 @@ def verify(result):
     require(abs(ac["U"]["cents_from_fourth"]) < 0.05, "Upper D is not a fourth above A.")
     require(abs(ac["U"]["resistance"]/ac["A"]["resistance"]-1) < 1e-6,
             "Upper-D resistance differs from A.")
+    require(abs(ac["A"]["resistance"]/ac["A"]["resistance_previous"]-1) < 1e-6,
+            "A resistance differs from the previous design.")
+    require(abs((v["A"]["bore_end_d"]-v["A"]["bore_d"]) /
+                ((v["A"]["bore_end_d"]+v["A"]["bore_d"])/2)-A_TAPER) < 1e-9,
+            "A taper is not 15% of its mean diameter.")
+    previous_d = result["baseline_voices"]["D"]
+    require(abs(v["D"]["bore_d"]-previous_d["bore_d"]*D_INLET_FACTOR/
+                (1-BASELINE_TAPER["D"]/2)) < 1e-9 and
+            abs(v["D"]["bore_end_d"]-previous_d["bore_end_d"]*D_OUTLET_FACTOR/
+                (1+BASELINE_TAPER["D"]/2)) < 1e-9,
+            "D bore does not match the requested source-relative changes.")
+    require(v["U"] == result["baseline_voices"]["U"], "Upper-D profile changed.")
     require(v["U"]["channel_len"] < v["A"]["channel_len"] < v["D"]["channel_len"],
             "Voice lengths are not ordered D > A > upper D.")
     for voice in VOICES:

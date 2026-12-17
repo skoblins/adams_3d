@@ -33,7 +33,7 @@ def paired_models(source, reference):
 
 
 # Main-bore inlet/outlet diameter ratio; 1 gives a constant bore.
-PROFILE_RATIO = 1.0
+PROFILE_RATIO = 0.90/1.10
 
 
 def taper_integral(length, first, last, power):

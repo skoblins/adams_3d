@@ -11,8 +11,8 @@ import Part
 HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
 sys.path.insert(0, HERE)
 from burdon_da_build import (DEFAULTS, DESIGN, GENERATORS, PARTS, PATH, PLUG_TRAVEL, SEAT_ANGLE,
-                            ROOT, V, VOICES, adapter_shape, digest, generate, number, radius_at,
-                            references, require, seat_xy, sources)
+                            ROOT, V, VOICES, adapter_shape, baseline_plan, coil, digest, generate,
+                            number, radius_at, references, require, seat_xy, sources)
 
 
 def same_shape(actual, expected, name, tolerance=0.01):
@@ -220,7 +220,15 @@ def failure_cases(shapes, refs, reeds, cfg, info, hashes):
         sharp = json.load(handle)
     sharp["acoustics"]["A"]["cents_from_source"] += 1
     fails(lambda: verify(sharp), "100 cents lower")
-    print("PASS seven focused collision, seal, insertion, reservoir, reference and acoustic "
+    altered = json.loads(json.dumps(sharp))
+    altered["acoustics"]["A"]["cents_from_source"] -= 1
+    altered["voices"]["A"]["bore_end_d"] += 0.1
+    fails(lambda: verify(altered), "A taper is not 15%")
+    altered = json.loads(json.dumps(sharp))
+    altered["acoustics"]["A"]["cents_from_source"] -= 1
+    altered["voices"]["U"]["bore_d"] += 0.1
+    fails(lambda: verify(altered), "Upper-D profile changed")
+    print("PASS nine focused collision, seal, insertion, reservoir, reference and acoustic "
           "failure cases", flush=True)
 
 
@@ -232,15 +240,36 @@ def check_design():
     require(saved["hashes"] == hashes, "design.json was solved from different source documents.")
     fresh = design(src)
     verify(saved)
-    for voice in VOICES:
-        for key in ("channel_len", "bore_d", "bore_end_d"):
-            require(abs(fresh["voices"][voice][key]-saved["voices"][voice][key]) < 1e-6,
-                    f"design.json is stale: {voice} {key}.")
+    for group in ("voices", "baseline_voices"):
+        for voice in VOICES:
+            for key in ("channel_len", "bore_d", "bore_end_d"):
+                require(abs(fresh[group][voice][key]-saved[group][voice][key]) < 1e-6,
+                        f"design.json is stale: {group} {voice} {key}.")
     ac = saved["acoustics"]
     print(f"PASS acoustic design: D {ac['D']['cents_from_source']:+.3f} c, "
           f"A {ac['A']['cents_from_source']:+.3f} c, upper D {ac['U']['cents_from_fourth']:+.3f} c "
-          f"from the fourth, resistance U/A {ac['U']['resistance']/ac['A']['resistance']:.8f}",
+          f"from the fourth, A resistance/new-to-previous "
+          f"{ac['A']['resistance']/ac['A']['resistance_previous']:.8f}",
           flush=True)
+
+
+def check_upper_path(shapes, refs, cfg):
+    baseline = refs["baseline_voices"]
+    layout = baseline_plan(baseline, cfg)
+    radius, theta, count, feed, pitch = layout["U"]
+    edges, _, _ = coil(baseline["U"], cfg, "U", radius, theta, count, feed, pitch,
+                       layout["tip"], layout["zb"])
+    actual = shapes["SpineU"].Edges
+    require(len(edges) == len(actual), "Upper-D spine edge count changed.")
+    for before, after in zip(edges, actual):
+        require(abs(before.Length-after.Length) < 1e-7, "Upper-D spine length changed.")
+        for fraction in (0, 0.25, 0.5, 0.75, 1):
+            first = before.valueAt(before.FirstParameter +
+                                   fraction*(before.LastParameter-before.FirstParameter))
+            second = after.valueAt(after.FirstParameter +
+                                   fraction*(after.LastParameter-after.FirstParameter))
+            require((first-second).Length < 1e-7, "Upper-D spine path changed.")
+    print("PASS upper-D bore profile and complete spine preserved", flush=True)
 
 
 def check_saved(meshes=True):
@@ -254,6 +283,7 @@ def check_saved(meshes=True):
         check_reference(saved, refs, hashes)
         cfg = {key: number(getattr(doc.VarSet, key)) for key in DEFAULTS}
         shapes, info = generate(refs, reeds, cfg)
+        check_upper_path(shapes, refs, cfg)
         validate_geometry(shapes, refs, reeds, cfg, info)
         failure_cases(shapes, refs, reeds, cfg, info, hashes)
         for name in (*PARTS, *(kind+v for v in VOICES for kind in ("Airway", "Cutter"))):

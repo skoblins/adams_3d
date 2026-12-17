@@ -33,7 +33,7 @@ class AcousticTests(unittest.TestCase):
         equal_gap = (settings["d_actual_tip_gap"]
                      *settings["tongue_scale"]**4/(0.5/d_t)**3)
         self.assertAlmostEqual(info["closing_pressure_ratio"], 0.8/equal_gap, places=7)
-        self.assertEqual(candidate["bore_d"], candidate["bore_end_d"])
+        self.assertAlmostEqual(candidate["bore_d"]/candidate["bore_end_d"], 0.90/1.10, places=12)
         d_normalized_frequency = (info["reference_model_hz"]
                                   /info["reference_reed_resonance_hz"])
         f_normalized_frequency = info["f_model_hz"]/info["reed_resonance_hz"]

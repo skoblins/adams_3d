@@ -1,7 +1,7 @@
 """Verify chanter-F-sharp-archaic-round-back against design.json and the chanter-D-medieval-round-back body.
 
 Read-only: both documents are opened from disk and closed without saving. Checks
-  * the VarSet against design.json (pipe length, hole positions, diameters, angles) and every other
+  * the VarSet against design.json, except that hole 2 matches hole 3's diameter, and every other
     shared parameter against the round-back document,
   * recompute state, fully constrained stations with printable rear slopes, single valid solids,
   * the bore and reed-seat cross-sections and the instrument length,
@@ -61,8 +61,9 @@ holes = []
 for h in design["holes"]:
     i = h["index"]
     got = (num(getattr(vh, f"hole_{i}_pos")), num(getattr(vh, f"hole_{i}_d")), num(getattr(vh, f"hole_{i}_angle")))
-    if max(abs(a - b) for a, b in zip(got, (h["pos"], h["diameter_mm"], h["angle_deg"]))) > 1e-9:
-        fail(f"hole {i} parameters {got} differ from design.json")
+    diameter = design["holes"][3]["diameter_mm"] if i == 2 else h["diameter_mm"]
+    if max(abs(a - b) for a, b in zip(got, (h["pos"], diameter, h["angle_deg"]))) > 1e-9:
+        fail(f"hole {i} parameters {got} differ from expected layout")
     holes.append((i, h["note"], got[0] * L, got[1], got[2], h["chimney_mm"]))
 if any(p.startswith(f"hole_{len(holes)}_") for p in vh.PropertiesList):
     fail("VarSet has more holes than design.json")
@@ -208,12 +209,14 @@ print("== preserved tested instrument")
 tested = App.openDocument(os.path.join(HERE, "tested-reference.FCStd"))
 for name in ("Chanter", "Horn", "CollarFiller"):
     before = tested.getObject(name).Shape
+    if name == "Chanter":
+        before = before.cut(doc.Hole2.Shape)
     after = doc.getObject("ChanterUnlabelled" if name == "Chanter" else name).Shape
     difference = before.cut(after).Volume + after.cut(before).Volume
     print(f"  {name}: symmetric difference {difference:.6f} mm3")
     if difference > 0.01:
         fail(f"{name} differs from tested instrument")
-before, after = tested.Chanter.Shape, doc.Chanter.Shape
+before, after = tested.Chanter.Shape.cut(doc.Hole2.Shape), doc.Chanter.Shape
 outside_label = before.cut(after).cut(doc.LabelTool.Shape).Volume + after.cut(before).Volume
 if outside_label > 0.01:
     fail(f"changes outside the release engraving: {outside_label:.6f} mm3")

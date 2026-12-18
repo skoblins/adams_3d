@@ -1,10 +1,11 @@
 # Compact round F drone
 
 This round musette drone is paired with the [compact 0.45 mm F reed](../burdon_reed_F/README.md).
-The tested 776.147905 mm version played F-sharp with the current reed. This
-version lengthens its channel to target a modeled 100-cent drop to F while
-retaining its bore and reed. The player reported a **perfect result** on the
-lengthened version; no exact frequency or playing conditions were supplied.
+The tested 776.147905 mm version played F-sharp with the current reed. Its
+832.051504 mm successor, with the same bore and reed, was reported to play
+perfectly. This new version widens the taper to **30% of mean diameter** while
+retuning channel length to preserve the successful version's modeled pitch.
+The new profile has not yet been hardware-tested.
 The acoustic calculation uses the D reference snapshot preserved in the
 [canonical A drone](../burdon_A/README.md).
 
@@ -12,30 +13,32 @@ The acoustic calculation uses the D reference snapshot preserved in the
 
 | Feature | Value |
 |---|---:|
-| Reed-seat face to outlet centreline | **832.051504 mm** |
-| Main bore, linear taper | **7.838273 mm** inlet to **9.580111 mm** outlet (inlet/outlet 0.90/1.10) |
+| Reed-seat face to outlet centreline | **859.549701 mm** |
+| Main bore, linear taper | **7.402813 mm** inlet to **10.015571 mm** outlet |
+| Inlet/outlet difference | **30% of mean diameter** |
 | Spiral layout | Three folded turns |
-| Disc diameter | **102.241 mm** |
-| Print height | **72.760 mm** |
-| Minimum validated inter-channel wall | **1.705 mm** |
+| Disc diameter | **105.725 mm** |
+| Print height | **73.631 mm** |
+| Minimum validated inter-channel wall | **1.967 mm** |
 | Reed seat | **10 mm diameter x 15 mm deep** |
 | Standard bag-socket spigot | **20.1 mm diameter x 50 mm insertion** |
 
-The inlet and outlet diameters differ by 20 % of their mean (10 % below the
-mean at the inlet, 10 % above it at the outlet) so the pitch falls less with
-rising blowing pressure. The length-only change increases the modeled channel
-resistance. The measured maximum insertion diameter above the disc is
+The inlet and outlet diameters differ by 30 % of their mean (15 % below the
+mean at the inlet, 15 % above it at the outlet) to increase the taper. The
+channel length is retuned to preserve the successful 832.051504 mm version's
+modeled pitch. The outlet is 0.016 mm wider than the 10 mm reed-seat bore;
+the geometry checks pass. The measured maximum insertion diameter above the disc is
 **20.1 mm**.
 The airway inlet and outlet are open. The underside has **24 pt**, **0.4 mm
 deep** engraved text:
 
 ```
-L: 832mm
-d: 7.84 ->
-9.58 mm
+L: 860mm
+d: 7.40 ->
+10.02 mm
 ```
 
-The engraving clears the airway by **6.92 mm**. The compatible F reed has an
+The engraving clears the airway by **7.87 mm**. The compatible F reed has an
 8 mm bore through its tail and a 9.7 mm OD tail for the existing seat.
 The upper disc face is also engraved **`F`**, upright, in 24 pt text
 0.4 mm deep, with at least 0.8 mm of backing.
@@ -46,12 +49,13 @@ The calculation uses the current **0.45 mm** tongue and **1.1 mm** tip
 opening, and represents the F chamber, transitions, tuning plug and tapered
 bore independently of the D reference. At the saved reed settings:
 
-- Tested / lengthened F modeled fundamentals: **103.673735 / 97.854976 Hz**,
-  a **100-cent reduction**.
+- F-sharp version / successful F version / new profile modeled fundamentals:
+  **103.673735 / 97.854976 / 97.854976 Hz**. The new profile is within
+  **0.000001 cent** of the successful F version in the model.
 - D / F modeled reed resonances: **205.821524 / 220.287979 Hz**.
-- D / lengthened F steady laminar channel-resistance proxies:
-  **0.140450786 / 0.150498516 mm^-3**. The tested F proxy was
-  **0.140450786 mm^-3**; lengthening raises it by about **7.2%**.
+- D / successful F / new profile steady laminar channel-resistance proxies:
+  **0.140450786 / 0.150498516 / 0.162009316 mm^-3**. The new profile is
+  about **7.6%** higher than the successful version.
 - Cantilever closing-pressure proxy: D **19.273791 cmH2O**; F
   **15.894044 cmH2O** (ratio **0.824645**).
 - Refining the acoustic bore discretization from 1,024 to 4,096 segments
@@ -69,6 +73,8 @@ The acoustic source records both qualitative hardware observations: F-sharp
 at 776.147905 mm and the successful F result at 832.051504 mm, with the
 0.45 mm reed. It reports an observation only for matching bore and reed
 dimensions; it does not treat the reports as exact frequency measurements.
+This 30% profile preserves the successful version's modeled pitch but awaits
+its own hardware test.
 
 ## Printing and regeneration
 
@@ -97,4 +103,5 @@ flatpak run --command=freecadcmd org.freecad.FreeCAD -c "__file__ = '$PWD/test_a
 Build the drone first if its design changes, then rebuild the
 [matched reed](../burdon_reed_F/README.md) to synchronize its snapshot.
 Reload regenerated STLs into any slicer project.
-The restored 3MF is a snapshot of the old drone and does not update automatically.
+The 3MF remains a snapshot of the previous profile and does not update
+automatically; reload the newly generated STL if using it.

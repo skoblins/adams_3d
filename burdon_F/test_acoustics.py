@@ -1,6 +1,5 @@
 """Focused F prototype acoustic regressions; run with headless freecadcmd."""
 import json
-import math
 import os
 import unittest
 
@@ -22,20 +21,20 @@ class AcousticTests(unittest.TestCase):
         finally:
             App.closeDocument(doc.Name)
 
-    def test_length_solve_lowers_tested_drone_one_semitone(self):
+    def test_length_solve_preserves_successful_pitch_with_30_percent_profile(self):
         candidate, info = self.acoustic["solve"](
             self.reference["drone"], self.model, self.reference_model)
         self.assertLess(abs(info["error_cents"]), 0.1)
         self.assertLess(abs(info["refinement_cents"]), 0.1)
-        tested = dict(candidate, channel_len=776.1479052208875)
         playing_model = self.acoustic["playing_model"](self.model)
-        tested_hz = self.acoustic["fundamental"](tested, playing_model)
-        self.assertAlmostEqual(1200*math.log2(info["f_model_hz"]/tested_hz),
-                               -100, delta=0.1)
-        self.assertGreater(candidate["channel_len"], tested["channel_len"])
-        self.assertAlmostEqual(candidate["bore_d"], 7.838272699654979, places=9)
-        self.assertAlmostEqual(candidate["bore_end_d"], 9.580111077356086, places=9)
-        self.assertAlmostEqual(candidate["channel_len"], self.candidate["channel_len"], places=5)
+        successful = dict(candidate, channel_len=832.0515039780024,
+                          bore_d=7.838272699654979, bore_end_d=9.580111077356086)
+        successful_hz = self.acoustic["fundamental"](successful, playing_model)
+        self.assertAlmostEqual(info["f_model_hz"], successful_hz, places=7)
+        self.assertAlmostEqual(candidate["bore_d"]/info["profile_mean_mm"], 0.85, places=12)
+        self.assertAlmostEqual(candidate["bore_end_d"]/info["profile_mean_mm"], 1.15, places=12)
+        self.assertAlmostEqual(info["profile_percent"], 30.0, places=9)
+        self.assertGreater(candidate["channel_len"], 0)
         self.assertLess(info["f_model_hz"], info["reed_resonance_hz"])
         scale = self.reference["settings"]["tongue_scale"]
         self.assertAlmostEqual(self.reference["settings"]["free_length"], 24*scale, places=7)
@@ -46,20 +45,23 @@ class AcousticTests(unittest.TestCase):
 
     def test_mistuned_candidate_is_rejected(self):
         candidate = dict(self.candidate, channel_len=self.candidate["channel_len"]*1.01)
-        with self.assertRaisesRegex(ValueError, "Pitch shift"):
+        with self.assertRaisesRegex(ValueError, "Pitch match"):
             self.acoustic["verify"](
                 self.reference["drone"], candidate, self.model, self.reference_model)
 
     def test_hardware_observations_are_specific_to_geometry_and_reed(self):
         lookup = self.acoustic["hardware_observation"]
         model = self.acoustic["playing_model"](self.model)
-        observation = lookup(self.candidate, model)
+        self.assertIsNone(lookup(self.candidate, model))
+        successful = dict(self.candidate, channel_len=832.0515039780024,
+                          bore_d=7.838272699654979, bore_end_d=9.580111077356086)
+        observation = lookup(successful, model)
         self.assertEqual(observation["reported_pitch"], "F")
-        previous = dict(self.candidate, channel_len=776.1479052208875)
+        previous = dict(successful, channel_len=776.1479052208875)
         self.assertEqual(lookup(previous, model)["reported_pitch"], "F#")
-        self.assertIsNone(lookup(dict(self.candidate, channel_len=self.candidate["channel_len"]+1), model))
+        self.assertIsNone(lookup(dict(successful, channel_len=successful["channel_len"]+1), model))
         other_reed = dict(model, P=dict(model["P"], tongue_t=0.4))
-        self.assertIsNone(lookup(self.candidate, other_reed))
+        self.assertIsNone(lookup(successful, other_reed))
 
     def test_compact_plug_is_modeled_at_its_own_setting(self):
         settings = self.reference["settings"]

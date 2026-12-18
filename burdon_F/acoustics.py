@@ -38,6 +38,11 @@ TESTED_BORE = 7.838272699654979
 TESTED_OUTLET = 9.580111077356086
 TESTED_TONGUE = 0.45
 TESTED_TIP_GAP = 1.1
+SUCCESSFUL_LENGTH = 832.0515039780024
+PROFILE_PERCENT = 30.0
+PROFILE_MEAN = (TESTED_BORE+TESTED_OUTLET)/2
+PROFILE_INLET = PROFILE_MEAN*(1-PROFILE_PERCENT/200)
+PROFILE_OUTLET = PROFILE_MEAN*(1+PROFILE_PERCENT/200)
 
 # Qualitative player reports; exact pitch, uncertainty and playing conditions
 # were not supplied. These are observations, not fitted frequency values.
@@ -159,11 +164,13 @@ def fundamental(p, model, segments=1024, free_length=None, plug_position=None):
 def solve(reference, model, reference_model=None):
     require(abs(reference["channel_len"]-876.09593) < 1e-6, "Expected the fixed D reference.")
     model = playing_model(model)
-    p = dict(reference, bore_d=TESTED_BORE, bore_end_d=TESTED_OUTLET,
-             channel_len=TESTED_LENGTH)
-    target = fundamental(p, model)*2**(-1/12)
+    successful = dict(reference, bore_d=TESTED_BORE, bore_end_d=TESTED_OUTLET,
+                      channel_len=SUCCESSFUL_LENGTH)
+    target = fundamental(successful, model)
+    p = dict(reference, bore_d=PROFILE_INLET, bore_end_d=PROFILE_OUTLET,
+             channel_len=SUCCESSFUL_LENGTH)
     fn = lambda length: residual(target, dict(p, channel_len=length), model)
-    p["channel_len"] = bisect(fn, TESTED_LENGTH, TESTED_LENGTH*1.3)
+    p["channel_len"] = bisect(fn, SUCCESSFUL_LENGTH*0.8, SUCCESSFUL_LENGTH*1.2)
     require(abs(fn(p["channel_len"])) < 1e-12, "Length solve found an impedance pole.")
     info = verify(reference, p, model, reference_model)
     return p, info
@@ -172,29 +179,30 @@ def solve(reference, model, reference_model=None):
 def verify(reference, candidate, model, reference_model=None):
     reference_model = model if reference_model is None else reference_model
     model = playing_model(model)
-    tested = dict(candidate, bore_d=TESTED_BORE, bore_end_d=TESTED_OUTLET,
-                  channel_len=TESTED_LENGTH)
+    successful = dict(candidate, bore_d=TESTED_BORE, bore_end_d=TESTED_OUTLET,
+                      channel_len=SUCCESSFUL_LENGTH)
     fd = fundamental(reference, reference_model)
     fa = fundamental(candidate, model)
-    tested_f = fundamental(tested, model)
-    refined_tested = fundamental(tested, model, 4096)
+    successful_f = fundamental(successful, model)
+    refined_successful = fundamental(successful, model, 4096)
     refined_a = fundamental(candidate, model, 4096)
-    error = 1200*math.log2(fa/tested_f)+100
-    refinement = 1200*math.log2((refined_a/refined_tested)/(fa/tested_f))
+    error = 1200*math.log2(fa/successful_f)
+    refinement = 1200*math.log2((refined_a/refined_successful)/(fa/successful_f))
     d_resistance = resistance(reference, reference_model["P"])
     f_resistance = resistance(candidate, model["P"])
     ratio = f_resistance/d_resistance
-    require(abs(candidate["bore_d"]-TESTED_BORE) < 1e-9
-            and abs(candidate["bore_end_d"]-TESTED_OUTLET) < 1e-9,
-            "Main bore differs from the tested profile.")
+    require(abs(candidate["bore_d"]-PROFILE_INLET) < 1e-9
+            and abs(candidate["bore_end_d"]-PROFILE_OUTLET) < 1e-9,
+            "Main bore differs from the requested 30% profile.")
     require(abs(error) < 0.1 and abs(refinement) < 0.1,
-            "Pitch shift or refinement exceeds 0.1 cent.")
+            "Pitch match or refinement exceeds 0.1 cent.")
     rp, drp = model["P"], reference_model["P"]
     C, fr, closing = model["tongue_props"](rp["free_len_nom"], rp["tongue_t"], rp)
     _, dfr, dclosing = reference_model["tongue_props"](
         drp["free_len_nom"], drp["tongue_t"], drp)
     return dict(reference_model_hz=fd, f_model_hz=fa, frequency_ratio=fa/fd,
-                tested_model_hz=tested_f, shift_cents=error-100,
+                successful_model_hz=successful_f, shift_from_successful_cents=error,
+                profile_percent=PROFILE_PERCENT, profile_mean_mm=PROFILE_MEAN,
                 hardware_observation=hardware_observation(candidate, model),
                 error_cents=error, refinement_cents=refinement,
                 reference_resistance_proxy_mm_minus3=d_resistance,

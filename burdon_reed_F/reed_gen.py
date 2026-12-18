@@ -219,8 +219,10 @@ def acoustic_check(doc, reference):
     ns = namespace(doc.AcousticGenerator.Text, "f_acoustics")
     model, reference_model = ns["paired_models"](doc.GeometryGenerator.Text, reference)
     candidate = json.loads(doc.DroneParameters.Text)
-    baseline = dict(model, P=dict(model["P"], tongue_t=0.5))
-    ns["verify"](reference["drone"], candidate, baseline, reference_model)
+    require(abs(model["P"]["tongue_t"]-ns["TESTED_TONGUE"]) < 1e-8
+            and abs(model["P"]["lay_tip_gap"]-ns["TESTED_TIP_GAP"]) < 1e-8,
+            "F reed differs from the hardware-tested retuning reference.")
+    ns["verify"](reference["drone"], candidate, model, reference_model)
     tested = dict(model, P=dict(model["P"], tongue_t=0.4))
     frequency = ns["fundamental"](candidate, model)
     tested_frequency = ns["fundamental"](candidate, tested)

@@ -1,4 +1,5 @@
 """Verify the saved F layout's differential tuning against the tested F-sharp layout."""
+import copy
 import hashlib
 import json
 import math
@@ -23,6 +24,21 @@ def geometry(record):
 
 
 class DifferentialDesignTest(unittest.TestCase):
+    def test_standard_hole_size_for_reported_sharp_note(self):
+        record = json.loads(design.OUTPUT.read_text())
+        g = geometry(record)
+        target = next(n["model_hz"] for n in record["notes"] if n["id"] == "c-second")
+        frequencies = {}
+        for diameter in (6, 5, 4):
+            candidate = copy.deepcopy(g)
+            candidate["holes"][6]["diameter_m"] = diameter / 1000
+            frequencies[diameter] = B.played_modes(
+                B.Bore(candidate), {"c-second": [6]}, {"c-second": target}
+            )["c-second"]["frequency_hz"]
+        shifts = {d: B.cents(frequencies[d], frequencies[6]) for d in (5, 4)}
+        self.assertLess(abs(80 + shifts[5]), abs(80 + shifts[4]))
+        self.assertLess(abs(80 + shifts[5]), 20)
+
     def test_scaled_layout_and_modeled_tonic(self):
         baseline_bytes = design.BASELINE.read_bytes()
         baseline = json.loads(baseline_bytes)

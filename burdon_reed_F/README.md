@@ -28,7 +28,7 @@ Butt the tongue against the shoulder step and snap on the F ligature at the
 position above. Wrap the plug with PTFE tape and start with a **2.475 mm**
 gap between the plug head and collar. Keep that gap between **0.20 and
 4.75 mm** to retain engagement. Screwing in raises pitch; backing out lowers
-it. The modeled plug-only range is approximately **+7.3 / -7.3 cents**.
+it. The modeled plug-only range is approximately **+7.0 / -7.0 cents**.
 Seal the tail with the usual wrap and insert it into the drone seat.
 
 The saved assembly checks the wall, backing, open airway and window, free
@@ -54,10 +54,11 @@ and checked as a closed mesh.
 ## Model and regeneration
 
 At the saved free span, tip gap and plug position, the model predicts
-**103.682 Hz** for the 0.45 mm tongue and a closing-pressure proxy of
+**97.855 Hz** for the 0.45 mm tongue and a closing-pressure proxy of
 **15.894 cmH2O**.
 These are not measurements of actual pitch, airflow, operating pressure or
-stability; hardware testing and possibly tuning adjustments are necessary.
+stability. The player reported a perfect result with the lengthened F drone;
+exact frequency and test conditions were not supplied.
 See the [F drone](../burdon_F/README.md) for model limitations.
 
 The [FreeCAD document](burdon_reed_F.FCStd) contains the assembly, parameter

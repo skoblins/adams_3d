@@ -32,8 +32,39 @@ def paired_models(source, reference):
             reed_model(source, d, settings["d_plug_position"], 15.0))
 
 
-# Main-bore inlet/outlet diameter ratio; 1 gives a constant bore.
-PROFILE_RATIO = 0.90/1.10
+# Physical dimensions and reed settings of the F-sharp hardware test.
+TESTED_LENGTH = 776.1479052208875
+TESTED_BORE = 7.838272699654979
+TESTED_OUTLET = 9.580111077356086
+TESTED_TONGUE = 0.45
+TESTED_TIP_GAP = 1.1
+
+# Qualitative player reports; exact pitch, uncertainty and playing conditions
+# were not supplied. These are observations, not fitted frequency values.
+HARDWARE_OBSERVATIONS = (
+    dict(channel_len=TESTED_LENGTH, bore_d=TESTED_BORE, bore_end_d=TESTED_OUTLET,
+         tongue_t=TESTED_TONGUE, tip_gap=TESTED_TIP_GAP,
+         reported_pitch="F#", source="plays ideally F#"),
+    dict(channel_len=832.0515039780024, bore_d=TESTED_BORE, bore_end_d=TESTED_OUTLET,
+         tongue_t=TESTED_TONGUE, tip_gap=TESTED_TIP_GAP,
+         reported_pitch="F", source="perfect result"),
+)
+
+
+def hardware_observation(candidate, model):
+    p = model["P"]
+    for observation in HARDWARE_OBSERVATIONS:
+        if (all(abs(candidate[key]-observation[key]) < 1e-6
+                for key in ("channel_len", "bore_d", "bore_end_d"))
+                and abs(p["tongue_t"]-observation["tongue_t"]) < 1e-6
+                and abs(p["lay_tip_gap"]-observation["tip_gap"]) < 1e-6):
+            return dict(observation)
+    return None
+
+
+def playing_model(model):
+    return dict(model, P=dict(model["P"], tongue_t=TESTED_TONGUE,
+                              lay_tip_gap=TESTED_TIP_GAP))
 
 
 def taper_integral(length, first, last, power):
@@ -126,57 +157,45 @@ def fundamental(p, model, segments=1024, free_length=None, plug_position=None):
 
 
 def solve(reference, model, reference_model=None):
-    reference_model = model if reference_model is None else reference_model
     require(abs(reference["channel_len"]-876.09593) < 1e-6, "Expected the fixed D reference.")
-    fd = fundamental(reference, reference_model)
-    target = fd*2**(3/12)
-    rd = resistance(reference, reference_model["P"])
-
-    def candidate(scale):
-        bore_d = reference["bore_d"]*scale
-        p = dict(reference, bore_d=bore_d, bore_end_d=bore_d/PROFILE_RATIO)
-        transition = (p["reed_seat_d"]-p["bore_d"])/2
-        fixed_resistance = (p["reed_seat_depth"]/model["P"]["bore_d"]**4
-                            +taper_integral(transition, p["reed_seat_d"], p["bore_d"], 4))
-        main = (rd-fixed_resistance)/taper_integral(1, p["bore_d"], p["bore_end_d"], 4)
-        require(main > 0, "No positive channel length at the requested resistance.")
-        p["channel_len"] = p["reed_seat_depth"]+transition+main
-        return p
-
-    fn = lambda s: residual(target, candidate(s), model)
-    # The main bore must stay narrower than the 10 mm reed seat.
-    top = math.floor(100*reference["reed_seat_d"]/reference["bore_d"])-51
-    intervals = [(0.5+i/100, 0.5+(i+1)/100) for i in range(top)]
-    roots = [bisect(fn, lo, hi) for lo, hi in intervals if fn(lo)*fn(hi) < 0]
-    roots = [root for root in roots if abs(fn(root)) < 1e-12]
-    require(len(roots) == 1, "Ambiguous F diameter scale resonance.")
-    scale = roots[0]
-    p = candidate(scale)
+    model = playing_model(model)
+    p = dict(reference, bore_d=TESTED_BORE, bore_end_d=TESTED_OUTLET,
+             channel_len=TESTED_LENGTH)
+    target = fundamental(p, model)*2**(-1/12)
+    fn = lambda length: residual(target, dict(p, channel_len=length), model)
+    p["channel_len"] = bisect(fn, TESTED_LENGTH, TESTED_LENGTH*1.3)
+    require(abs(fn(p["channel_len"])) < 1e-12, "Length solve found an impedance pole.")
     info = verify(reference, p, model, reference_model)
-    info["diameter_scale"] = scale
     return p, info
 
 
 def verify(reference, candidate, model, reference_model=None):
     reference_model = model if reference_model is None else reference_model
+    model = playing_model(model)
+    tested = dict(candidate, bore_d=TESTED_BORE, bore_end_d=TESTED_OUTLET,
+                  channel_len=TESTED_LENGTH)
     fd = fundamental(reference, reference_model)
     fa = fundamental(candidate, model)
-    refined_d = fundamental(reference, reference_model, 4096)
+    tested_f = fundamental(tested, model)
+    refined_tested = fundamental(tested, model, 4096)
     refined_a = fundamental(candidate, model, 4096)
-    error = 1200*math.log2(fa/fd/(2**(3/12)))
-    refinement = 1200*math.log2((refined_a/refined_d)/(fa/fd))
+    error = 1200*math.log2(fa/tested_f)+100
+    refinement = 1200*math.log2((refined_a/refined_tested)/(fa/tested_f))
     d_resistance = resistance(reference, reference_model["P"])
     f_resistance = resistance(candidate, model["P"])
     ratio = f_resistance/d_resistance
-    require(abs(candidate["bore_d"]/candidate["bore_end_d"]-PROFILE_RATIO) < 1e-9,
-            "Main bore profile differs from the design ratio.")
-    require(abs(error) < 0.1 and abs(refinement) < 0.1, "F/D pitch ratio or refinement exceeds 0.1 cent.")
-    require(abs(ratio-1) < 0.001, "Steady resistance proxy differs by more than 0.1%.")
+    require(abs(candidate["bore_d"]-TESTED_BORE) < 1e-9
+            and abs(candidate["bore_end_d"]-TESTED_OUTLET) < 1e-9,
+            "Main bore differs from the tested profile.")
+    require(abs(error) < 0.1 and abs(refinement) < 0.1,
+            "Pitch shift or refinement exceeds 0.1 cent.")
     rp, drp = model["P"], reference_model["P"]
     C, fr, closing = model["tongue_props"](rp["free_len_nom"], rp["tongue_t"], rp)
     _, dfr, dclosing = reference_model["tongue_props"](
         drp["free_len_nom"], drp["tongue_t"], drp)
     return dict(reference_model_hz=fd, f_model_hz=fa, frequency_ratio=fa/fd,
+                tested_model_hz=tested_f, shift_cents=error-100,
+                hardware_observation=hardware_observation(candidate, model),
                 error_cents=error, refinement_cents=refinement,
                 reference_resistance_proxy_mm_minus3=d_resistance,
                 f_resistance_proxy_mm_minus3=f_resistance, resistance_ratio=ratio,

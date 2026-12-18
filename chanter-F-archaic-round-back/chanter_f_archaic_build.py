@@ -1,9 +1,10 @@
 """Round-front, flat-back chanter in F, closed (archaic) fingering: C D E F G G# A# C' D'.
 
 The body, collar filler, plugs and horn are those of chanter-D-medieval-round-back (8 mm cylindrical
-bore). Eight finger holes; their positions, diameters, azimuths and the fingered bore length come
-from design.json (written by chanter_f_archaic_design.py). The chanter prints in one piece lying on
-its flat back; the circular collar filler is printed separately and glued on.
+bore). Eight finger holes; their positions, azimuths and the fingered bore length come from
+design.json (written by chanter_f_archaic_design.py). The second hole from the reed end is reduced
+to 5 mm. The chanter prints in one piece lying on its flat back; the circular collar filler is printed
+separately and glued on.
 
 Coordinates: chanter axis = +z. z = 0 is the bell end of the fingered bore, z = pipe_len its reed end.
 Finger holes face -y ("front"); azimuth 180 deg is the back (thumb side, the print bed side).
@@ -28,7 +29,7 @@ from chanter_label import add_label, check_label
 
 DOC_NAME = "chanter_F_archaic_round_back"
 FCSTD = os.path.join(_SCRIPT_DIR, "chanter-F-archaic-round-back.FCStd")
-RELEASE_VERSION = "0.0.0"
+RELEASE_VERSION = "0.0.1"
 DESIGN = os.path.join(_SCRIPT_DIR, "design.json")
 HORN_SECTIONS = 16  # loft intervals per horn surface (fixed topology: edit and rebuild to change)
 BARBS = 6           # barbs per plug
@@ -106,6 +107,7 @@ def load_design(path=DESIGN):
         raise ValueError("design.json: hole indices must be 0..n-1 in order")
     if any(b["z_mm"] <= a["z_mm"] for a, b in zip(holes, holes[1:])):
         raise ValueError("design.json: holes must ascend from the bell")
+    holes[6]["diameter_mm"] = 5.0
     return design
 
 

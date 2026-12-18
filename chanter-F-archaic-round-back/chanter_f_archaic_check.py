@@ -1,8 +1,8 @@
 """Verify chanter-F-archaic-round-back against design.json and the chanter-D-medieval-round-back body.
 
 Read-only: both documents are opened from disk and closed without saving. Checks
-  * the VarSet against design.json (pipe length, hole positions, diameters, angles) and every other
-    shared parameter against the round-back document,
+  * the VarSet against design.json, except that hole 6 is 5 mm, and every other shared parameter
+    against the round-back document,
   * recompute state, fully constrained stations with printable rear slopes, single valid solids,
   * the bore and reed-seat cross-sections and the instrument length,
   * the circular front, the side silhouette and the flat back contact,
@@ -77,8 +77,9 @@ holes = []
 for h in design["holes"]:
     i = h["index"]
     got = (num(getattr(vh, f"hole_{i}_pos")), num(getattr(vh, f"hole_{i}_d")), num(getattr(vh, f"hole_{i}_angle")))
-    if max(abs(a - b) for a, b in zip(got, (h["pos"], h["diameter_mm"], h["angle_deg"]))) > 1e-9:
-        fail(f"hole {i} parameters {got} differ from design.json")
+    diameter = 5.0 if i == 6 else h["diameter_mm"]
+    if max(abs(a - b) for a, b in zip(got, (h["pos"], diameter, h["angle_deg"]))) > 1e-9:
+        fail(f"hole {i} parameters {got} differ from expected layout")
     if abs(got[0] - baseline["holes"][i]["pos"]) > 1e-9:
         fail(f"hole {i} is not proportionally scaled from the F-sharp layout")
     holes.append((i, h["note"], got[0] * L, got[1], got[2], h["chimney_mm"]))
@@ -221,6 +222,22 @@ ho, hh = ref.getObject("Horn").Shape, doc.getObject("Horn").Shape
 print(f"  volume round-back {ho.Volume:.3f}  here {hh.Volume:.3f}")
 if abs(ho.Volume - hh.Volume) > 0.01:
     fail("horn volume")
+
+print("== original F instrument")
+with open(os.path.join(HERE, "playing-feedback.json")) as f:
+    observation = json.load(f)["observations"][0]
+for key in ("reference_design", "reference_cad"):
+    with open(os.path.join(HERE, observation[key]), "rb") as f:
+        if hashlib.sha256(f.read()).hexdigest() != observation[key + "_sha256"]:
+            fail(f"{key} differs from the feedback record")
+original = App.openDocument(os.path.join(HERE, observation["reference_cad"]))
+before = original.ChanterUnlabelled.Shape
+after = doc.ChanterUnlabelled.Shape.cut(original.Hole6.Shape)
+difference = before.cut(after).Volume + after.cut(before).Volume
+print(f"  chanter outside hole 6: symmetric difference {difference:.6f} mm3")
+if difference > 0.01:
+    fail("chanter differs from original outside hole 6")
+App.closeDocument(original.Name)
 
 print("== circular collar filler and glue fit")
 filler, clipped, bores = doc.CollarFiller.Shape, doc.ChanterClipped.Shape, doc.Bores.Shape

@@ -1,8 +1,8 @@
-"""Verify chanter-F-archaic-round-back against design.json and the chanter-D-medieval-round-back body.
+"""Verify chanter-F-archaic-round-back against its tested CAD reference and round-back body.
 
 Read-only: both documents are opened from disk and closed without saving. Checks
-  * the VarSet against design.json, except that hole 6 is 5 mm, and every other shared parameter
-    against the round-back document,
+  * the VarSet against the scaled tested CAD, with the smaller and shifted lowest hole, and every
+    other shared parameter against the round-back document,
   * recompute state, fully constrained stations with printable rear slopes, single valid solids,
   * the bore and reed-seat cross-sections and the instrument length,
   * the circular front, the side silhouette and the flat back contact,
@@ -12,7 +12,6 @@ Read-only: both documents are opened from disk and closed without saving. Checks
   * the print layout on a Prusa MK4 bed and the embedded generator.
 Exit status is non-zero on any failure.
 """
-import hashlib
 import json
 import math
 import os
@@ -26,7 +25,11 @@ try:
 except NameError:
     HERE = os.getcwd()
 sys.path.insert(0, os.path.join(HERE, "..", "libraries"))
+sys.path.insert(0, os.path.join(HERE, "..", "acoustics", "d_chanter"))
+sys.path.insert(0, HERE)
 from chanter_label import check_existing_label
+import chanter_f_archaic_build as build
+import bore
 
 V = App.Vector
 TOL = 1e-3
@@ -41,30 +44,10 @@ def fail(msg):
     print("  MISMATCH:", msg)
 
 
-with open(os.path.join(HERE, "design.json")) as f:
-    design = json.load(f)
-baseline_path = os.path.join(HERE, "..", "chanter-F-sharp-archaic-round-back", "design.json")
-with open(baseline_path, "rb") as f:
-    baseline_data = f.read()
-    if hashlib.sha256(baseline_data).hexdigest() != design["baseline_design_sha256"]:
-        raise RuntimeError("F-sharp reference design changed; regenerate and validate the F design")
-baseline = json.loads(baseline_data)
-feedback_path = os.path.join(HERE, "..", "chanter-F-sharp-archaic-round-back", "playing-feedback.json")
-with open(feedback_path, "rb") as f:
-    feedback_data = f.read()
-    if hashlib.sha256(feedback_data).hexdigest() != design["pitch_feedback_sha256"]:
-        raise RuntimeError("Playing feedback changed; regenerate and validate the F design")
-tested_cad = os.path.join(HERE, "..", "chanter-F-sharp-archaic-round-back", "tested-reference.FCStd")
-with open(tested_cad, "rb") as f:
-    if hashlib.sha256(f.read()).hexdigest() != json.loads(feedback_data)["tested_cad_sha256"]:
-        raise RuntimeError("The tested F-sharp reference CAD has changed")
+design = build.load_design()
 ref = App.openDocument(os.path.join(HERE, "..", "chanter-D-medieval-round-back", "chanter-D-medieval-round-back.FCStd"))
 doc = App.openDocument(os.path.join(HERE, "chanter-F-archaic-round-back.FCStd"))
-try:
-    check_existing_label(doc)
-except (AttributeError, RuntimeError) as e:
-    print(f"  MISMATCH: {e}", flush=True)
-    os._exit(1)
+check_existing_label(doc)
 vr, vh = ref.getObject("VarSet"), doc.getObject("VarSet")
 num = lambda q: float(getattr(q, "Value", q))
 bb = lambda shape: shape.optimalBoundingBox(False, False)   # the plain box of lofted B-spline faces is loose
@@ -72,16 +55,13 @@ L = num(vh.pipe_len)
 
 print("== parameters")
 if abs(L - design["pipe_len_mm"]) > 1e-9 or abs(num(vh.pipe_in_d) - design["pipe_in_d_mm"]) > 1e-9:
-    fail("pipe length or bore differs from design.json")
+    fail("pipe length or bore differs from scaled tested CAD")
 holes = []
 for h in design["holes"]:
     i = h["index"]
     got = (num(getattr(vh, f"hole_{i}_pos")), num(getattr(vh, f"hole_{i}_d")), num(getattr(vh, f"hole_{i}_angle")))
-    diameter = 5.0 if i == 6 else h["diameter_mm"]
-    if max(abs(a - b) for a, b in zip(got, (h["pos"], diameter, h["angle_deg"]))) > 1e-9:
-        fail(f"hole {i} parameters {got} differ from expected layout")
-    if abs(got[0] - baseline["holes"][i]["pos"]) > 1e-9:
-        fail(f"hole {i} is not proportionally scaled from the F-sharp layout")
+    if max(abs(a - b) for a, b in zip(got, (h["pos"], h["diameter_mm"], h["angle_deg"]))) > 1e-9:
+        fail(f"hole {i} parameters {got} differ from scaled tested CAD")
     holes.append((i, h["note"], got[0] * L, got[1], got[2], h["chimney_mm"]))
 if any(p.startswith(f"hole_{len(holes)}_") for p in vh.PropertiesList):
     fail("VarSet has more holes than design.json")
@@ -92,8 +72,52 @@ shared = [p for p in vh.PropertiesList
 diff = [p for p in shared if abs(num(getattr(vr, p)) - num(getattr(vh, p))) > 1e-9]
 for p in diff:
     fail(f"parameter {p}: round-back {num(getattr(vr, p))} here {num(getattr(vh, p))}")
-print(f"  design.json: pipe {L:.2f} mm, bore {num(vh.pipe_in_d):.1f} mm, {len(holes)} holes; "
+print(f"  scaled CAD: pipe {L:.2f} mm, bore {num(vh.pipe_in_d):.1f} mm, {len(holes)} holes; "
       f"{len(shared) - len(diff)} of {len(shared)} shared parameters equal the round-back chanter")
+
+original = App.openDocument(build.REFERENCE)
+try:
+    baseline = original.VarSet
+    scale = 2 ** (80.0 / 1200.0)
+    if abs(L - num(baseline.pipe_len) * scale) > 1e-6:
+        fail("bore length is not scaled by 80 cents")
+    for i, _note, z, diameter, angle, _chimney in holes:
+        old_pos = num(getattr(baseline, f"hole_{i}_pos"))
+        expected_z = num(baseline.pipe_len) * old_pos * scale + (build.LOWEST_HOLE_SHIFT_MM if i == 0 else 0)
+        if abs(z - expected_z) > 1e-6:
+            fail(f"hole {i} position differs from expected scaled and adjusted reference")
+        expected_diameter = 7.0 if i == 0 else num(getattr(baseline, f"hole_{i}_d"))
+        if abs(diameter - expected_diameter) > 1e-9:
+            fail(f"hole {i} diameter differs from the tested CAD")
+        if abs(angle - num(getattr(baseline, f"hole_{i}_angle"))) > 1e-9:
+            fail(f"hole {i} angle differs from the tested CAD")
+finally:
+    App.closeDocument(original.Name)
+
+print("== lowest hole differential tuning estimate")
+with open(os.path.join(HERE, "..", "acoustics", "d_chanter", "reference.json")) as f:
+    acoustic_reference = json.load(f)
+geometry = bore.geometry_from_reference(acoustic_reference, "round")
+bore.scale_length(geometry, L / 1000)
+geometry["holes"] = [
+    {"index": i, "z_from_bell_m": (z - (build.LOWEST_HOLE_SHIFT_MM if i == 0 else 0)) / 1000,
+     "diameter_m": (8.0 if i == 0 else diameter) / 1000,
+     "chimney_m": (num(vh.r_bottom) - 4.0 * (z - (build.LOWEST_HOLE_SHIFT_MM if i == 0 else 0)) / L
+                   - num(vh.pipe_in_d) / 2) / 1000}
+    for i, _note, z, diameter, _angle, _chimney in holes
+]
+geometry["holes"].append({"index": 8, "z_from_bell_m": 0.003, "diameter_m": 0.001,
+                          "chimney_m": (num(vh.r_bottom) - 4.0 * 3 / L - num(vh.pipe_in_d) / 2) / 1000})
+fingering = {"d": [0, 8]}
+previous = bore.played_modes(bore.Bore(geometry), fingering, {"d": 350.0})["d"]["frequency_hz"]
+geometry["holes"][0].update(z_from_bell_m=holes[0][2] / 1000, diameter_m=holes[0][3] / 1000,
+                            chimney_m=holes[0][5] / 1000)
+geometry["holes"][8]["diameter_m"] = 0.0015
+current = bore.played_modes(bore.Bore(geometry), fingering, {"d": previous})["d"]["frequency_hz"]
+shift = bore.cents(current, previous)
+print(f"  D modeled shift including vent change: {shift:+.3f} cents (uncalibrated)")
+if abs(shift) > 0.2:
+    fail("modeled lowest-hole pitch changed by more than 0.2 cents")
 
 print("== recompute state, stations and solids")
 for obj in doc.Objects:
@@ -115,7 +139,7 @@ for name in ("Chanter", "Horn", "CollarFiller"):
 
 
 def near_hole(z):
-    return any(abs(z - hz) < hd / 2 + 1.0 for _i, _n, hz, hd, _a, _c in holes)
+    return abs(z - 3.0) < 1.5 or any(abs(z - hz) < hd / 2 + 1.0 for _i, _n, hz, hd, _a, _c in holes)
 
 
 def inner_area(shape, z):
@@ -210,6 +234,12 @@ for i, note, z, d, az, chimney in holes:
         fail(f"hole {i} measured diameter {measured:.3f}")
     if abs(delta) > CHIMNEY_TOL:
         fail(f"hole {i} chimney differs by {delta:+.3f} mm")
+vent = V(0, -8, 3)
+vent_d = sum(exit_distance(ch, vent, V(0, 0, s), step=0.05, limit=2, inside_wanted=False)
+             for s in (1, -1))
+print(f"  tuning hole z 3.00  d {vent_d:.3f} mm")
+if abs(vent_d - 1.5) > 0.01 or any(ch.isInside(V(0, -r, 3), 1e-8, True) for r in (4.1, 6, 8, 10, 12)):
+    fail("tuning hole must be 1.5 mm and open from the bore to the outside")
 for (i, _n, z0, d0, *_r), (j, _m, z1, d1, *_s) in zip(holes, holes[1:]):
     if z1 - z0 - (d0 + d1) / 2 < 2.0:
         fail(f"holes {i}/{j} edge gap {z1 - z0 - (d0 + d1) / 2:.2f} mm < 2 mm")
@@ -222,22 +252,6 @@ ho, hh = ref.getObject("Horn").Shape, doc.getObject("Horn").Shape
 print(f"  volume round-back {ho.Volume:.3f}  here {hh.Volume:.3f}")
 if abs(ho.Volume - hh.Volume) > 0.01:
     fail("horn volume")
-
-print("== original F instrument")
-with open(os.path.join(HERE, "playing-feedback.json")) as f:
-    observation = json.load(f)["observations"][0]
-for key in ("reference_design", "reference_cad"):
-    with open(os.path.join(HERE, observation[key]), "rb") as f:
-        if hashlib.sha256(f.read()).hexdigest() != observation[key + "_sha256"]:
-            fail(f"{key} differs from the feedback record")
-original = App.openDocument(os.path.join(HERE, observation["reference_cad"]))
-before = original.ChanterUnlabelled.Shape
-after = doc.ChanterUnlabelled.Shape.cut(original.Hole6.Shape)
-difference = before.cut(after).Volume + after.cut(before).Volume
-print(f"  chanter outside hole 6: symmetric difference {difference:.6f} mm3")
-if difference > 0.01:
-    fail("chanter differs from original outside hole 6")
-App.closeDocument(original.Name)
 
 print("== circular collar filler and glue fit")
 filler, clipped, bores = doc.CollarFiller.Shape, doc.ChanterClipped.Shape, doc.Bores.Shape

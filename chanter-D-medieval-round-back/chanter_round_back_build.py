@@ -1,8 +1,9 @@
 """Round-front D chanter with a flat horizontal-print back.
 
 Native constrained sketches define an exact circular front and smooth rear blends to the hex
-variant's contact strip. The acoustic dimensions and horn are unchanged. The optional split
-version uses a narrower dovetail to retain printable walls inside the circular silhouette.
+variant's contact strip. The fingered bore and all playing-hole centers are lengthened proportionally for an
+80-cent-lower version. The optional split version uses a narrower dovetail to retain
+printable walls inside the circular silhouette.
 The circular collar filler is separate; PrintWhole contains the unsplit chanter.
 
 Coordinates: chanter axis = +z. z = 0 is the bell end of the fingered bore, z = pipe_len its reed end.
@@ -28,7 +29,9 @@ from chanter_label import add_label, check_label
 
 DOC_NAME = "chanter_D_medieval_round_back"
 FCSTD = os.path.join(_SCRIPT_DIR, "chanter-D-medieval-round-back.FCStd")
-RELEASE_VERSION = "0.0.0"
+RELEASE_VERSION = "0.1.0"
+PITCH_LOWERING_CENTS = 80.0
+LENGTH_SCALE = 2 ** (PITCH_LOWERING_CENTS / 1200)
 LABEL_TITLES = {name: f"D-flat {name}" for name in ("minor", "major", "7mm")}
 HORN_SECTIONS = 16  # loft intervals per horn surface (fixed topology: edit and rebuild to change)
 BARBS = 6           # barbs per plug
@@ -39,6 +42,7 @@ COMMON = dict(
     socket_len=15.0, socket_stopper_d=30.0, socket_start_offset=3.0,
     bag_plug_len=25.0, bag_plug_in_d=18.0, bag_plug_out_d=20.0, bag_plug_barb=1.0,
     horn_plug_len=15.0, horn_plug_out_d=20.0, horn_plug_barb=1.05,
+    tuning_hole_pos=0.025, tuning_hole_d=1.0,
     cut_at=0.57, tenon_len=18.0, joint_thickness=3.2, joint_len_clearance=0.4,
     joint_back_half=2.0, joint_flank_angle=60.0, joint_roof_angle=45.0, joint_clearance=0.15,
     horn_len=85.0, horn_bend=80.0, horn_twist=90.0, horn_grow=1.25, horn_ovality=0.15,
@@ -87,6 +91,8 @@ PARAMS = [
     ("horn_plug_len", "Length", "Horn plug", "Length of the plug below z=0 that carries the horn."),
     ("horn_plug_out_d", "Length", "Horn plug", "Plug outer diameter (bore = pipe_in_d)."),
     ("horn_plug_barb", "Float", "Horn plug", "Barb top diameter = horn_plug_out_d * horn_plug_barb (1 = no barbs); clipped by the back plane."),
+    ("tuning_hole_pos", "Float", "Tuning", "Tuning-hole centre as a fraction of the fingered bore length, near the horn plug."),
+    ("tuning_hole_d", "Length", "Tuning", "Tuning-hole diameter; the front-facing vent opens directly into the bore."),
     ("cut_at", "Float", "Joint", "Split height as a fraction of pipe_len."),
     ("tenon_len", "Length", "Joint", "Tenon length on the lower part."),
     ("joint_thickness", "Length", "Joint", "Wall between the bore and the roof flanks of the tenon = joint_thickness / 2."),
@@ -317,6 +323,9 @@ def make_chanter(doc, p, preset):
                   Radius=f"$hole_{i}_d / 2", Height="$pipe_in_d + $thickness_bottom",
                   Placement=f"placement(vector(0 mm; 0 mm; $pipe_len * $hole_{i}_pos); rotation($hole_{i}_angle; 0; 90))")
              for i in range(n_holes)]
+    holes.append(feat(doc, "Part::Cylinder", "TuningHole",
+                      Radius="$tuning_hole_d / 2", Height="$pipe_in_d + $thickness_bottom",
+                      Placement="placement(vector(0 mm; 0 mm; $pipe_len * $tuning_hole_pos); rotation(0; 0; 90))"))
     for kind, i, _diff in hole_reliefs(p):
         if kind == "countersink":
             depth = f"($back_plane - {r_at(i)} + 0.3 mm)"
@@ -456,6 +465,9 @@ def group(doc, name, members):
 
 def build(preset="minor"):
     p = dict(COMMON, **PRESETS[preset])
+    # The normalized hole positions remain unchanged; scaling pipe_len therefore
+    # scales every actual playing-hole centre and the complete fingered bore together.
+    p["pipe_len"] *= LENGTH_SCALE
     p["back_plane"] = max(p["horn_plug_out_d"], p["bag_plug_out_d"]) / 2
     doc = App.newDocument(DOC_NAME)
     doc.Label = "chanter-D-medieval-round-back"
@@ -509,6 +521,42 @@ def check(doc):
     if title not in LABEL_TITLES.values():
         raise RuntimeError(f"unknown label title {title!r}")
     check_label(doc, title, RELEASE_VERSION)
+    vs = doc.getObject("VarSet")
+    preset = next((name for name in PRESETS if f"preset '{name}'" in doc.Comment), None)
+    if preset is None:
+        raise RuntimeError(f"cannot identify preset from document comment: {doc.Comment!r}")
+    base = dict(COMMON, **PRESETS[preset])
+    expected_pipe_len = base["pipe_len"] * LENGTH_SCALE
+    if abs(vs.pipe_len.Value - expected_pipe_len) > 1e-6:
+        raise RuntimeError(f"fingered bore length {vs.pipe_len.Value:.6f} != scaled target {expected_pipe_len:.6f} mm")
+    for i, original_fraction in enumerate(PRESETS[preset]["hole_pos"]):
+        actual_fraction = float(getattr(vs, f"hole_{i}_pos"))
+        actual_z = vs.pipe_len.Value * actual_fraction
+        expected_z = base["pipe_len"] * original_fraction * LENGTH_SCALE
+        if abs(actual_fraction - original_fraction) > 1e-9 or abs(actual_z - expected_z) > 1e-6:
+            raise RuntimeError(f"hole {i} centre is not proportionally scaled: z={actual_z:.6f}, expected {expected_z:.6f} mm")
+    tuning = doc.getObject("TuningHole")
+    expected_tuning_z = vs.pipe_len.Value * vs.tuning_hole_pos
+    if abs(vs.tuning_hole_d.Value - 1.0) > 1e-9:
+        raise RuntimeError(f"tuning hole diameter is {vs.tuning_hole_d.Value:g} mm, expected 1 mm")
+    tune_box = tuning.Shape.BoundBox
+    if abs((tune_box.ZMin + tune_box.ZMax) / 2 - expected_tuning_z) > 1e-6:
+        raise RuntimeError("tuning hole is not at its parameterized position")
+    axis = tuning.Placement.Rotation.multVec(App.Vector(0, 0, 1))
+    if (axis - App.Vector(0, -1, 0)).Length > 1e-9:
+        raise RuntimeError(f"tuning hole must face the printable front (-y), got {axis}")
+    printed_axis = doc.PrintChanter.Placement.Rotation.multVec(axis)
+    if printed_axis.z < 0.99:
+        raise RuntimeError(f"tuning hole must face upward in print orientation, got {printed_axis}")
+    first_hole_z = vs.pipe_len.Value * float(vs.hole_0_pos)
+    if first_hole_z - expected_tuning_z <= (vs.tuning_hole_d.Value + vs.hole_0_d.Value) / 2:
+        raise RuntimeError("tuning hole overlaps the lowest playing hole")
+    if doc.Bores.Shape.common(tuning.Shape).Volume <= 0:
+        raise RuntimeError("tuning hole does not open into the bore")
+    for step in range(1, 21):
+        y = -(vs.pipe_in_d.Value / 2 + vs.thickness_bottom.Value) * step / 20
+        if doc.Chanter.Shape.isInside(App.Vector(0, y, expected_tuning_z), 1e-7, True):
+            raise RuntimeError(f"tuning-hole path is obstructed at y={y:.3f} mm")
     bad = [o.Name for o in doc.Objects if {"Invalid", "Error"} & set(o.State)]
     if bad:
         raise RuntimeError(f"objects failed to recompute: {bad}")

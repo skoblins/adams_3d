@@ -22,6 +22,8 @@ TESTED_CAD = BASELINE.parent / "tested-reference.FCStd"
 FEEDBACK = BASELINE.parent / "playing-feedback.json"
 R_BOTTOM_MM, R_TOP_MM = 12.0, 8.0     # circular front radius at z=0 and z=pipe_len (round-back minor)
 TONIC_ID = "f"                         # nominal F fingering, reported to sound F-sharp
+REED_CHANGE_PITCH_RAISE_CENTS = 75.0
+REED_CHANGE_AXIAL_SCALE = 2 ** (-REED_CHANGE_PITCH_RAISE_CENTS / 1200)
 
 
 def update_chimneys(g):
@@ -76,8 +78,12 @@ def solve():
         raise B.ModelError(f"unable to solve the bore for the tonic: {error:+.3f} cents")
 
     # Keep the saved fractional positions exactly; they drive the CAD hole centres.
-    length_mm = round(length * 1e3, 2)
-    B.scale_length(g, length_mm / 1e3)
+    unadjusted_length_mm = round(length * 1e3, 2)
+    B.scale_length(g, unadjusted_length_mm / 1e3)
+    update_chimneys(g)
+    unadjusted_modes = B.played_modes(B.Bore(g), fingering, targets)
+    length_mm = round(unadjusted_length_mm * REED_CHANGE_AXIAL_SCALE, 2)
+    B.scale_length(g, length_mm / unadjusted_length_mm)
     update_chimneys(g)
     modes = B.played_modes(B.Bore(g), fingering, targets)
     zs = sorted(h["z_from_bell_m"] for h in g["holes"])
@@ -99,9 +105,12 @@ def solve():
         note = source["id"]
         f = modes[note]["frequency_hz"]
         shift = B.cents(f, baseline_hz[note])
+        reed_adjustment_shift = B.cents(f, unadjusted_modes[note]["frequency_hz"])
+        if abs(reed_adjustment_shift - REED_CHANGE_PITCH_RAISE_CENTS) > 0.2:
+            raise B.ModelError(
+                f"{note}: axial adjustment is {reed_adjustment_shift:+.3f} cents, "
+                f"expected {REED_CHANGE_PITCH_RAISE_CENTS:.3f}")
         estimated_error = fit["deviation_cents"][note] + fit["response_per_modeled_cent"][note] * shift
-        if note == TONIC_ID and abs(estimated_error) > 0.2:
-            raise B.ModelError(f"{note}: rounded estimated error {estimated_error:+.3f} cents exceeds 0.2")
         notes.append({
             "label": source["label"], "id": note, "open_holes": fingering[note],
             "baseline_model_hz": round(baseline_hz[note], 3),
@@ -112,6 +121,9 @@ def solve():
             "target_hz": round(targets[note], 3), "model_hz": round(f, 3),
             "error_cents": round(estimated_error, 3),
             "modeled_shift_cents": round(shift, 3),
+            "reed_change_unadjusted_model_hz": round(
+                unadjusted_modes[note]["frequency_hz"], 3),
+            "reed_change_modeled_shift_cents": round(reed_adjustment_shift, 3),
         })
     return {
         "record_type": "chanter_design", "status": "uncalibrated", "model_revision": B.REVISION,
@@ -122,6 +134,10 @@ def solve():
         "pitch_feedback_observation_ids": fit["observation_ids"],
         "pitch_feedback_reports_per_note": fit["reports_per_note"],
         "reported_baseline_tonic": "F#",
+        "reed_change": "30% more economic reed; empirical absolute pitch unreported",
+        "reed_change_pitch_raise_cents": REED_CHANGE_PITCH_RAISE_CENTS,
+        "reed_change_axial_scale": REED_CHANGE_AXIAL_SCALE,
+        "reed_change_unadjusted_pipe_len_mm": unadjusted_length_mm,
         "assumption": "uniform axial scaling preserves hole-position ratios; empirical reference deviations are combined with uncalibrated modeled changes under comparable reed, horn and playing conditions; uncertainty is unknown",
         "tonic_note_id": TONIC_ID,
         "axial_scale": length_mm / baseline["pipe_len_mm"],

@@ -2,7 +2,7 @@
 # Headless helpers for chanter-D-medieval-round-back (FreeCAD Flatpak).
 #   ./chanter-round-back.sh build [minor|major|7mm] [--force]   create chanter-D-medieval-round-back.FCStd
 #   ./chanter-round-back.sh export                              write the print-ready STLs
-#   ./chanter-round-back.sh check                               compare the acoustic dimensions with chanter-D-medieval
+#   ./chanter-round-back.sh check                               validate scaled acoustics, tuning vent and print geometry
 #   ./chanter-round-back.sh overhang                            list overhangs of the parts lying on their back (LIMIT=45 deg)
 set -euo pipefail
 

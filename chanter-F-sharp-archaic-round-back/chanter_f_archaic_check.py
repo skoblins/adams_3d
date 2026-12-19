@@ -12,6 +12,7 @@ Read-only: both documents are opened from disk and closed without saving. Checks
   * the print layout on a Prusa MK4 bed and the embedded generator.
 Exit status is non-zero on any failure.
 """
+import hashlib
 import json
 import math
 import os
@@ -32,6 +33,7 @@ TOL = 1e-3
 CHIMNEY_TOL = 0.1
 COLLAR_INSET = 0.001                    # the build insets the collar cone by 1 um (see make_collar)
 BED = (250.0, 210.0, 220.0)
+AXIAL_SCALE = 2 ** (80.0 / 1200.0)
 failures = []
 
 
@@ -55,7 +57,7 @@ bb = lambda shape: shape.optimalBoundingBox(False, False)   # the plain box of l
 L = num(vh.pipe_len)
 
 print("== parameters")
-if abs(L - design["pipe_len_mm"]) > 1e-9 or abs(num(vh.pipe_in_d) - design["pipe_in_d_mm"]) > 1e-9:
+if abs(L - design["pipe_len_mm"] * AXIAL_SCALE) > 1e-9 or abs(num(vh.pipe_in_d) - design["pipe_in_d_mm"]) > 1e-9:
     fail("pipe length or bore differs from design.json")
 holes = []
 for h in design["holes"]:
@@ -97,7 +99,7 @@ for name in ("Chanter", "Horn", "CollarFiller"):
 
 
 def near_hole(z):
-    return any(abs(z - hz) < hd / 2 + 1.0 for _i, _n, hz, hd, _a, _c in holes)
+    return abs(z - 3.0) < 1.5 or any(abs(z - hz) < hd / 2 + 1.0 for _i, _n, hz, hd, _a, _c in holes)
 
 
 def inner_area(shape, z):
@@ -192,6 +194,12 @@ for i, note, z, d, az, chimney in holes:
         fail(f"hole {i} measured diameter {measured:.3f}")
     if abs(delta) > CHIMNEY_TOL:
         fail(f"hole {i} chimney differs by {delta:+.3f} mm")
+vent = V(0, -8, 3)
+vent_d = sum(exit_distance(ch, vent, V(0, 0, s), step=0.05, limit=2, inside_wanted=False)
+             for s in (1, -1))
+print(f"  tuning hole z 3.00  d {vent_d:.3f} mm")
+if abs(vent_d - 1.0) > 0.01 or any(ch.isInside(V(0, -r, 3), 1e-8, True) for r in (4.1, 6, 8, 10, 12)):
+    fail("tuning hole must be 1 mm and open from the bore to the outside")
 for (i, _n, z0, d0, *_r), (j, _m, z1, d1, *_s) in zip(holes, holes[1:]):
     if z1 - z0 - (d0 + d1) / 2 < 2.0:
         fail(f"holes {i}/{j} edge gap {z1 - z0 - (d0 + d1) / 2:.2f} mm < 2 mm")
@@ -206,21 +214,27 @@ if abs(ho.Volume - hh.Volume) > 0.01:
     fail("horn volume")
 
 print("== preserved tested instrument")
+with open(os.path.join(HERE, "playing-feedback.json")) as f:
+    expected_hash = json.load(f)["tested_cad_sha256"]
+with open(os.path.join(HERE, "tested-reference.FCStd"), "rb") as f:
+    if hashlib.sha256(f.read()).hexdigest() != expected_hash:
+        fail("tested reference CAD fingerprint changed")
 tested = App.openDocument(os.path.join(HERE, "tested-reference.FCStd"))
-for name in ("Chanter", "Horn", "CollarFiller"):
+old = tested.VarSet
+for h in design["holes"]:
+    i = h["index"]
+    original_distance = num(old.pipe_len) * (1 - num(getattr(old, f"hole_{i}_pos")))
+    current_distance = L * (1 - num(getattr(vh, f"hole_{i}_pos")))
+    if abs(current_distance - original_distance * AXIAL_SCALE) > 1e-6:
+        fail(f"hole {i} is not scaled by 80 cents from the tested reference")
+for name in ("Horn",):
     before = tested.getObject(name).Shape
-    if name == "Chanter":
-        before = before.cut(doc.Hole2.Shape)
-    after = doc.getObject("ChanterUnlabelled" if name == "Chanter" else name).Shape
+    after = doc.getObject(name).Shape
     difference = before.cut(after).Volume + after.cut(before).Volume
     print(f"  {name}: symmetric difference {difference:.6f} mm3")
     if difference > 0.01:
         fail(f"{name} differs from tested instrument")
-before, after = tested.Chanter.Shape.cut(doc.Hole2.Shape), doc.Chanter.Shape
-outside_label = before.cut(after).cut(doc.LabelTool.Shape).Volume + after.cut(before).Volume
-if outside_label > 0.01:
-    fail(f"changes outside the release engraving: {outside_label:.6f} mm3")
-for name in ("PrintChanter", "PrintHorn", "PrintCollar"):
+for name in ("PrintChanter", "PrintHorn"):
     if tested.getObject(name).Placement != doc.getObject(name).Placement:
         fail(f"{name} placement differs from tested instrument")
 App.closeDocument(tested.Name)

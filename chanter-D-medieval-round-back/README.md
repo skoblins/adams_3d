@@ -2,7 +2,7 @@
 
 A D chanter with a traditional round front and a flat back for horizontal printing. The circular front and lateral silhouette follow [chanter-D-medieval](../chanter-D-medieval/README.md); the back plane and contact strip follow [chanter-D-medieval-hex](../chanter-D-medieval-hex/README.md). Smooth rear flanks connect the two without extending beyond the round silhouette.
 
-The bore, reed seat, hole positions, diameters and effective chimney lengths match the working hex chanter. The round plugs, lengths, horn and 38-degree one-piece print layout use the same dimensions.
+Release `0.1.0` targets a pitch 80 cents lower than the original round-back version. The fingered-bore length and all nine playing-hole centres are scaled by `2^(80/1200)` (`1.04729412282`); their normalized positions, hole diameters, bore diameter and transverse orientation are preserved. A separate 1.0 mm front-facing tuning vent is added 2.5% of the fingered-bore length above the horn plug. It opens directly into the bore and faces upward in the horizontal print orientation.
 
 ## Parts
 
@@ -10,15 +10,15 @@ All five binary STL files are already oriented for printing.
 
 | STL | Orientation | Size (mm), default minor preset |
 |---|---|---|
-| [chanter-whole (Meshed).stl](<chanter-whole (Meshed).stl>) | lying on the flat back, turned 38 degrees on the bed | 213.3 x 172.8 x 25.0 |
-| [chanter-bottom (Meshed).stl](<chanter-bottom (Meshed).stl>) | lying on the flat back | 147.0 x 24.0 x 22.0 |
-| [chanter-top (Meshed).stl](<chanter-top (Meshed).stl>) | lying on the flat back | 126.0 x 30.0 x 25.0 |
-| [chanter-collar-filler (Meshed).stl](<chanter-collar-filler (Meshed).stl>) | stopper face down, glue surfaces up | 30.0 x 14.8 x 15.7 |
+| [chanter-whole (Meshed).stl](<chanter-whole (Meshed).stl>) | lying on the flat back, turned 38 degrees on the bed | 220.7 x 178.6 x 25.0 |
+| [chanter-bottom (Meshed).stl](<chanter-bottom (Meshed).stl>) | lying on the flat back | 152.4 x 24.0 x 22.0 |
+| [chanter-top (Meshed).stl](<chanter-top (Meshed).stl>) | lying on the flat back | 130.1 x 30.0 x 25.0 |
+| [chanter-collar-filler (Meshed).stl](<chanter-collar-filler (Meshed).stl>) | stopper face down, glue surfaces up | 30.0 x 14.8 x 16.0 |
 | [horn (Meshed).stl](<horn (Meshed).stl>) | socket end down | 89.5 x 68.0 x 119.8 |
 
-Choose **either the whole chanter or the bottom and top pair**, then print the collar filler and horn. The whole chanter fits a 250 x 210 x 220 mm Prusa MK4 bed with about 37 mm footprint margin in each direction.
+Choose **either the whole chanter or the bottom and top pair**, then print the collar filler and horn. The whole chanter fits a 250 x 210 x 220 mm Prusa MK4 bed with 29.3 mm and 31.4 mm footprint margin.
 
-The flat back of the whole chanter and split bottom is recessed with its preset and release, for example `D-flat minor, v0.0.0`. The 0.4 mm-deep lettering leaves the surrounding bed-contact surface intact; the narrow lettering requires short bridges.
+The flat back of the whole chanter and split bottom is recessed with its preset and release, for example `D-flat minor, v0.1.0`. The 0.4 mm-deep lettering leaves the surrounding bed-contact surface intact; the narrow lettering requires short bridges.
 
 The rounded rear exterior and collar filler have no support-requiring surfaces above the 45-degree overhang limit. The horizontal circular bore and reed seat still need normal hole bridging; the round plugs and barbs retain their overhangs. A brim helps the plugs, which touch the bed along a line. The horn needs its own support settings.
 
@@ -35,6 +35,8 @@ Each body section consists of:
 The back contact half-width is `(front_radius + back_plane) / (2 * sqrt(3))`. This preserves the hex variant's contact strip while the rear curves stay inside the circular lateral outline. The broad rear sections use a slope margin of 0.98, rather than sitting exactly at the 45-degree print limit.
 
 Front holes open directly through the circular wall. Back holes use the flat wall and the thumb-hole countersink. Hole 3 has a 10.0 mm chimney from the axis; the other chimney lengths match the original round model.
+
+The tuning vent is centered 5.24 mm above the horn-plug shoulder in the default minor preset. Its 1.0 mm diameter through-cut is radial toward the front (-y), reaching from the bore through the wall; after the whole-part print transform it faces the open side rather than the bed.
 
 ## Collar filler and assembly
 
@@ -62,8 +64,9 @@ The one-piece chanter contains no joint and needs no split-part assembly.
 
 | Parameters | Purpose |
 |---|---|
-| `pipe_len`, `pipe_in_d`, `thickness_bottom`, `thickness_top` | pipe length, bore and circular wall |
+| `pipe_len`, `pipe_in_d`, `thickness_bottom`, `thickness_top` | proportionally scaled fingered-bore length, bore and circular wall |
 | `hole_N_pos`, `hole_N_d`, `hole_N_angle` | nine holes; positions are fractions of pipe length |
+| `tuning_hole_pos`, `tuning_hole_d` | tuning vent position as a fraction of pipe length and its 1 mm diameter |
 | `back_plane` | horizontal-print contact plane |
 | `socket_len`, `socket_stopper_d`, `socket_start_offset`, `collar_tip_trim` | reed socket, collar and printable filler ends |
 | `bag_plug_*`, `horn_plug_*` | plug dimensions and barbs |
@@ -93,8 +96,8 @@ The rear profile is fully constrained. Supported presets are `minor` (default), 
 
 The scripts run headless through the FreeCAD Flatpak. `build` refuses to overwrite an existing document without `--force`. `export` uses binary STL, 0.025 mm linear deflection, 2-degree angular deflection and `Relative=False`; it rejects non-solid meshes.
 
-Set `RELEASE_VERSION` in `chanter_round_back_build.py` to `MAJOR.MINOR.PATCH`, then rebuild and export to change the release label. The text outlines are generated at build time and stored in the model as native geometry.
+Set `RELEASE_VERSION` in `chanter_round_back_build.py` to `MAJOR.MINOR.PATCH`, then rebuild and export to change the release label. `PITCH_LOWERING_CENTS` controls the proportional length scale. The text outlines are generated at build time and stored in the model as native geometry.
 
-`check` compares the saved document with the existing round and hex reference documents. These references must have matching acoustic preset values. It checks bores, holes/chimneys, horn, joint walls, circular front, side silhouette, back contact, filler fit, feather-tip deviation, layout intersections, MK4 fit and embedded generator consistency. `overhang` reports internal arches and plug overhangs and fails if the new curved exterior or filler needs support above the limit.
+`check` validates the saved model without requiring the removed hex reference: release label, exact length factor, all nine absolute hole centres and orientations, tuning-hole diameter and bore connection, constrained profiles, solid parts, print orientation, MK4 fit and embedded generator consistency. It also builds and checks all three presets in memory. `overhang` reports internal arches and plug overhangs and fails if the new curved exterior or filler needs support above the limit.
 
-All three presets have been validated for solid parts and closed meshes, parameter recomputation, saved-document reopening and minimum joint walls.
+All three presets retain their normalized hole layouts and apply the same length factor. The default minor preset is additionally compared with its pre-revision absolute hole positions.

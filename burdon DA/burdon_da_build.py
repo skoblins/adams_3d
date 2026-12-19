@@ -132,6 +132,7 @@ def references():
             "Source documents changed since design.json; rerun 'burdon-da.sh design'.")
     refs = {voice: design["voices"][voice] for voice in VOICES}
     refs["baseline_voices"] = design["baseline_voices"]
+    refs["previous_voices"] = design["previous_voices"]
     for voice in VOICES:
         for key in ("reed_seat_d", "reed_seat_depth", "spigot_len"):
             require(refs[voice][key] == src[voice][key], f"{voice} design changed the {key} interface.")
@@ -290,7 +291,7 @@ def baseline_plan(refs, cfg):
     return result
 
 
-def plan(refs, cfg):
+def previous_plan(refs, cfg):
     """Keep the played upper-D path and its outlet fixed while re-solving D and A."""
     original = baseline_plan(refs["baseline_voices"], cfg)
     result = dict(original)
@@ -314,6 +315,40 @@ def plan(refs, cfg):
         theta = solve(length, guess, p["channel_len"])
         pitch = pitch_at(theta)
         require(pitch >= min_pitch(p, cfg, R)+cfg["pitch_margin"]-1e-6,
+                v+" coil pitch is below its wall minimum.")
+        result[v] = (R, theta, n, z, pitch)
+    return result
+
+
+def plan(refs, cfg):
+    """Keep the previous lower-D path while re-solving the inner two voices."""
+    previous = dict(refs["previous_voices"], baseline_voices=refs["baseline_voices"])
+    original = previous_plan(previous, cfg)
+    result = dict(original)
+    result["zb"] = dict(original["zb"])
+    qt = math.tan(TRANSITION/4)
+    tip = original["tip"]
+    for v in ("A", "U"):
+        p = refs[v]
+        R, _, _, z, _ = original[v]
+        # Clear the shifted outlet bends while preserving the lower-D airway.
+        if v == "A":
+            R -= 0.2
+        else:
+            R -= 0.5
+        zb = result["zb"][v]
+        n = segments_for(p["channel_len"]-(tip-z), R)
+
+        def pitch_at(theta):
+            return (z-zb)/(n+qt/math.tan(theta/n/4))*n*2*math.pi/theta
+
+        def length(theta):
+            return Part.Wire(coil(p, cfg, v, R, theta, n, z, pitch_at(theta),
+                                  tip, zb)[0]).Length
+
+        theta = solve(length, (p["channel_len"]-(tip-z))/R, p["channel_len"])
+        pitch = pitch_at(theta)
+        require(pitch >= min_pitch(p, cfg, R)-1e-6,
                 v+" coil pitch is below its wall minimum.")
         result[v] = (R, theta, n, z, pitch)
     return result

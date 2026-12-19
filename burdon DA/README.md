@@ -19,22 +19,22 @@ A reed model for A and the upper D. The saved [D drone](../burdon_D/Burdon.FCStd
 interface (10 mm seat, 15 mm deep) and the starting bores.
 
 Every bore widens linearly from the end of the reed-seat transition to the
-outlet. For A and upper D, taper is the diameter difference divided by the
-mean diameter:
+outlet. Taper is the diameter increase divided by the inlet diameter:
 
 | Voice | Taper | Bore | Channel length | Model target |
 |---|---:|---|---:|---|
 | D | 31.4% of inlet | 7.760 to 10.200 mm | 1033.054 mm | Same model pitch as the D drone |
-| A | 15% of mean | 7.717 to 8.968 mm | 695.495 mm | Preserve previous modeled pitch and resistance |
-| Upper D | 10 % | 7.150 to 7.902 mm | 470.897 mm | Fourth (4/3) above the new A, same laminar resistance as A |
+| A | 20% of inlet | 7.473 to 8.968 mm | 700.571 mm | Preserve previous modeled pitch |
+| Upper D | 20% of inlet | 6.585 to 7.902 mm | 474.313 mm | Preserve previous modeled pitch |
 
 The D inlet is 3% smaller than the original 8 mm inlet and the outlet is 2%
 larger than the original 10 mm outlet. Its length is solved to retain the
-last design's modeled pitch. For A, the mean bore and length are solved
-together to preserve the last design's modeled pitch and laminar resistance.
-The upper-D airway, including its complete path, is unchanged. The resistance
-is a proxy for flow, not a guarantee of matching playing pressure or air
-consumption; pitch stability and cutoff also require playing tests.
+last design's modeled pitch. The lower-D airway and path are unchanged.
+For A and upper D, the outlet diameters remain unchanged, the inlets are
+narrower, and the lengths are solved to retain their previous modeled pitches.
+The laminar resistance proxy increases by 7.6% for A and 19.2% for upper D.
+This proxy does not guarantee reduced air consumption or a particular
+playing pressure; physical testing is required.
 
 Each channel starts at its reed-seat face. The inserted reed provides the
 first 15 mm of 8 mm bore; a 45-degree cone then narrows the 10 mm seat to the
@@ -49,10 +49,10 @@ seen from above. The shortest voice is innermost:
 
 | Coil | Upper D (inner) | A (middle) | D (outer) |
 |---|---:|---:|---:|
-| Helix centreline radius | 17.0 mm | 26.80 mm | 37.69 mm |
-| Pitch | 10.39 mm | 13.47 mm | 14.98 mm |
-| Turns | 3.18 | 3.15 | 3.55 |
-| Minimum wall between own folds | 1.64 mm | 3.51 mm | 4.14 mm |
+| Helix centreline radius | 16.5 mm | 26.60 mm | 37.69 mm |
+| Pitch | 9.92 mm | 13.23 mm | 14.98 mm |
+| Turns | 3.34 | 3.21 | 3.55 |
+| Minimum wall between own folds | 1.50 mm | 3.50 mm | 4.14 mm |
 | Level feed height | 40.60 mm | 50.40 mm | 61.29 mm |
 
 The reed seats sit on an equilateral triangle, 12 mm from the axis (20.78 mm
@@ -69,11 +69,9 @@ three outlets open through the flat lower face on separate rings. None
 feeds a shared downstream chamber or added tuning pipe.
 
 The can body is **89.2 mm diameter × 67.54 mm** high. With the spigot, the
-total print height is **117.54 mm**. The upper-D coil runs at its minimum
-pitch: its bore and wall, plus a 1.2 mm `pitch_margin` that keeps the feed
-and outlet transitions clear of the adjacent turn. This sets the can height;
-the outer coils spread over the same height with larger pitches. The minimum
-wall between any two channels, or between folds of one channel, is 1.2 mm.
+total print height is **117.54 mm**. The lower-D path and can height are
+preserved while the inner coils are adjusted to fit. The minimum wall between
+any two channels, or between folds of one channel, is 1.2 mm.
 
 The can's flat upper face has polygonal **D**, **A** and **D′** markings,
 each radially outboard of its reed pocket: 6.2 mm high, engraved 0.4 mm deep, with at least 1.2 mm backing. Straight-edged
@@ -221,8 +219,8 @@ builder. Their saved VarSet values document the build and drive checking;
 changing the defaults and rebuilding persists a new assembly.
 
 Checks cover the acoustic design (re-solved and compared with
-`design.json`: D pitch unchanged, A 100 cents lower, upper D a fourth above
-A with equal resistance, A resistance unchanged), the preserved upper-D
+`design.json`: A and upper-D tapers, unchanged outlets and modeled pitches,
+and increased modeled resistances), the preserved lower-D
 path, reference hashes, 0.0001 mm centreline-length agreement,
 0.001 mm sampled CAD bore diameters, valid connected solids, channel walls
 and separation, reed fit and circular insertion envelopes, zero-interference

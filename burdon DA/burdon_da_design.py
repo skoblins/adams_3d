@@ -13,6 +13,7 @@ from burdon_da_build import DESIGN, ROOT, VOICES, namespace, require, sources
 # A and upper-D taper is the diameter difference divided by the mean diameter.
 BASELINE_TAPER = {"D": 0.02, "A": 0.10, "U": 0.10}
 A_TAPER = 0.15
+TARGET_TAPER = 0.20
 D_INLET_FACTOR = 0.97
 D_OUTLET_FACTOR = 1.02
 A_SHIFT_CENTS = -100.0
@@ -101,7 +102,7 @@ def baseline_design(src):
     return dict(voices={v: voices[v] for v in VOICES}, acoustics=acoustics)
 
 
-def design(src):
+def previous_design(src):
     baseline = baseline_design(src)
     ac, mA, mD = model()
     D, A = src["D"], src["A"]
@@ -154,25 +155,63 @@ def design(src):
                    resistance=ac["resistance"](u, mA["P"]))))
 
 
+def design(src):
+    previous = previous_design(src)
+    ac, mA, mD = model()
+    before = previous["voices"]
+    voices = dict(D=dict(before["D"]))
+    for voice in ("A", "U"):
+        old = before[voice]
+        p = dict(old, bore_d=old["bore_end_d"]/(1+TARGET_TAPER))
+        target = ac["fundamental"](old, mA)
+        p["channel_len"] = length_for(ac, p, mA, target,
+                                      0.85*old["channel_len"], 1.15*old["channel_len"])
+        voices[voice] = p
+    fa = ac["fundamental"](voices["A"], mA)
+    fu = ac["fundamental"](voices["U"], mA)
+    acoustics = dict(
+        model=previous["acoustics"]["model"],
+        D=dict(source_hz=previous["acoustics"]["D"]["hz"],
+               hz=ac["fundamental"](voices["D"], mD),
+               cents_from_source=cents(ac["fundamental"](voices["D"], mD),
+                                       previous["acoustics"]["D"]["hz"])),
+        A=dict(source_hz=previous["acoustics"]["A"]["source_hz"], hz=fa,
+               cents_from_source=cents(fa, previous["acoustics"]["A"]["source_hz"]),
+               cents_from_previous=cents(fa, previous["acoustics"]["A"]["hz"]),
+               resistance=ac["resistance"](voices["A"], mA["P"]),
+               resistance_previous=ac["resistance"](before["A"], mA["P"])),
+        U=dict(hz=fu, target_ratio_to_A=U_RATIO_TO_A,
+               cents_from_fourth=cents(fu, fa*U_RATIO_TO_A),
+               cents_from_previous=cents(fu, previous["acoustics"]["U"]["hz"]),
+               resistance=ac["resistance"](voices["U"], mA["P"]),
+               resistance_previous=ac["resistance"](before["U"], mA["P"])))
+    return dict(taper=dict(A=TARGET_TAPER, U=TARGET_TAPER),
+                baseline_voices=previous["baseline_voices"], previous_voices=before,
+                voices=voices, acoustics=acoustics)
+
+
 def verify(result):
     v, ac = result["voices"], result["acoustics"]
     require(abs(ac["D"]["cents_from_source"]) < 0.05, "D pitch moved.")
     require(abs(ac["A"]["cents_from_source"]-A_SHIFT_CENTS) < 0.05, "A is not 100 cents lower.")
     require(abs(ac["U"]["cents_from_fourth"]) < 0.05, "Upper D is not a fourth above A.")
-    require(abs(ac["U"]["resistance"]/ac["A"]["resistance"]-1) < 1e-6,
-            "Upper-D resistance differs from A.")
-    require(abs(ac["A"]["resistance"]/ac["A"]["resistance_previous"]-1) < 1e-6,
-            "A resistance differs from the previous design.")
-    require(abs((v["A"]["bore_end_d"]-v["A"]["bore_d"]) /
-                ((v["A"]["bore_end_d"]+v["A"]["bore_d"])/2)-A_TAPER) < 1e-9,
-            "A taper is not 15% of its mean diameter.")
+    for voice in ("A", "U"):
+        old, p = result["previous_voices"][voice], v[voice]
+        require(abs(p["bore_end_d"]/p["bore_d"]-1-TARGET_TAPER) < 1e-9,
+                voice+" taper is not 20% of its inlet diameter.")
+        require(abs(p["bore_end_d"]-old["bore_end_d"]) < 1e-9 and
+                p["bore_d"] < old["bore_d"], voice+" outlet changed or inlet did not narrow.")
+        require(abs(ac[voice]["cents_from_previous"]) < 0.05,
+                voice+" pitch changed from previous design.")
+        require(ac[voice]["resistance"] > ac[voice]["resistance_previous"],
+                voice+" modeled resistance did not increase.")
     previous_d = result["baseline_voices"]["D"]
     require(abs(v["D"]["bore_d"]-previous_d["bore_d"]*D_INLET_FACTOR/
                 (1-BASELINE_TAPER["D"]/2)) < 1e-9 and
             abs(v["D"]["bore_end_d"]-previous_d["bore_end_d"]*D_OUTLET_FACTOR/
                 (1+BASELINE_TAPER["D"]/2)) < 1e-9,
             "D bore does not match the requested source-relative changes.")
-    require(v["U"] == result["baseline_voices"]["U"], "Upper-D profile changed.")
+    require(v["D"] == result["previous_voices"]["D"], "Lower-D profile changed.")
     require(v["U"]["channel_len"] < v["A"]["channel_len"] < v["D"]["channel_len"],
             "Voice lengths are not ordered D > A > upper D.")
     for voice in VOICES:

@@ -11,8 +11,8 @@ import Part
 HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
 sys.path.insert(0, HERE)
 from burdon_da_build import (DEFAULTS, DESIGN, GENERATORS, PARTS, PATH, PLUG_TRAVEL, SEAT_ANGLE,
-                            ROOT, V, VOICES, adapter_shape, baseline_plan, coil, digest, generate,
-                            number, radius_at, references, require, seat_xy, sources)
+                            ROOT, V, VOICES, adapter_shape, coil, digest, generate, number,
+                            previous_plan, radius_at, references, require, seat_xy, sources)
 
 
 def same_shape(actual, expected, name, tolerance=0.01):
@@ -223,12 +223,20 @@ def failure_cases(shapes, refs, reeds, cfg, info, hashes):
     altered = json.loads(json.dumps(sharp))
     altered["acoustics"]["A"]["cents_from_source"] -= 1
     altered["voices"]["A"]["bore_end_d"] += 0.1
-    fails(lambda: verify(altered), "A taper is not 15%")
+    fails(lambda: verify(altered), "A taper is not 20%")
     altered = json.loads(json.dumps(sharp))
     altered["acoustics"]["A"]["cents_from_source"] -= 1
     altered["voices"]["U"]["bore_d"] += 0.1
-    fails(lambda: verify(altered), "Upper-D profile changed")
-    print("PASS nine focused collision, seal, insertion, reservoir, reference and acoustic "
+    fails(lambda: verify(altered), "U taper is not 20%")
+    altered = json.loads(json.dumps(sharp))
+    altered["acoustics"]["A"]["cents_from_source"] -= 1
+    altered["voices"]["D"]["channel_len"] += 1
+    fails(lambda: verify(altered), "Lower-D profile changed")
+    altered = json.loads(json.dumps(sharp))
+    altered["acoustics"]["A"]["cents_from_source"] -= 1
+    altered["previous_voices"]["A"]["bore_end_d"] += 0.1
+    fails(lambda: verify(altered), "A outlet changed")
+    print("PASS eleven focused collision, seal, insertion, reservoir, reference and acoustic "
           "failure cases", flush=True)
 
 
@@ -240,7 +248,7 @@ def check_design():
     require(saved["hashes"] == hashes, "design.json was solved from different source documents.")
     fresh = design(src)
     verify(saved)
-    for group in ("voices", "baseline_voices"):
+    for group in ("voices", "baseline_voices", "previous_voices"):
         for voice in VOICES:
             for key in ("channel_len", "bore_d", "bore_end_d"):
                 require(abs(fresh[group][voice][key]-saved[group][voice][key]) < 1e-6,
@@ -248,28 +256,29 @@ def check_design():
     ac = saved["acoustics"]
     print(f"PASS acoustic design: D {ac['D']['cents_from_source']:+.3f} c, "
           f"A {ac['A']['cents_from_source']:+.3f} c, upper D {ac['U']['cents_from_fourth']:+.3f} c "
-          f"from the fourth, A resistance/new-to-previous "
-          f"{ac['A']['resistance']/ac['A']['resistance_previous']:.8f}",
+          f"from the fourth, resistance new/previous A "
+          f"{ac['A']['resistance']/ac['A']['resistance_previous']:.6f}, "
+          f"upper D {ac['U']['resistance']/ac['U']['resistance_previous']:.6f}",
           flush=True)
 
 
-def check_upper_path(shapes, refs, cfg):
-    baseline = refs["baseline_voices"]
-    layout = baseline_plan(baseline, cfg)
-    radius, theta, count, feed, pitch = layout["U"]
-    edges, _, _ = coil(baseline["U"], cfg, "U", radius, theta, count, feed, pitch,
-                       layout["tip"], layout["zb"])
-    actual = shapes["SpineU"].Edges
-    require(len(edges) == len(actual), "Upper-D spine edge count changed.")
+def check_lower_path(shapes, refs, cfg):
+    previous = dict(refs["previous_voices"], baseline_voices=refs["baseline_voices"])
+    layout = previous_plan(previous, cfg)
+    radius, theta, count, feed, pitch = layout["D"]
+    edges, _, _ = coil(previous["D"], cfg, "D", radius, theta, count, feed, pitch,
+                       layout["tip"], layout["zb"]["D"])
+    actual = shapes["SpineD"].Edges
+    require(len(edges) == len(actual), "Lower-D spine edge count changed.")
     for before, after in zip(edges, actual):
-        require(abs(before.Length-after.Length) < 1e-7, "Upper-D spine length changed.")
+        require(abs(before.Length-after.Length) < 1e-7, "Lower-D spine length changed.")
         for fraction in (0, 0.25, 0.5, 0.75, 1):
             first = before.valueAt(before.FirstParameter +
                                    fraction*(before.LastParameter-before.FirstParameter))
             second = after.valueAt(after.FirstParameter +
                                    fraction*(after.LastParameter-after.FirstParameter))
-            require((first-second).Length < 1e-7, "Upper-D spine path changed.")
-    print("PASS upper-D bore profile and complete spine preserved", flush=True)
+            require((first-second).Length < 1e-7, "Lower-D spine path changed.")
+    print("PASS lower-D bore profile and complete spine preserved", flush=True)
 
 
 def check_saved(meshes=True):
@@ -283,7 +292,7 @@ def check_saved(meshes=True):
         check_reference(saved, refs, hashes)
         cfg = {key: number(getattr(doc.VarSet, key)) for key in DEFAULTS}
         shapes, info = generate(refs, reeds, cfg)
-        check_upper_path(shapes, refs, cfg)
+        check_lower_path(shapes, refs, cfg)
         validate_geometry(shapes, refs, reeds, cfg, info)
         failure_cases(shapes, refs, reeds, cfg, info, hashes)
         for name in (*PARTS, *(kind+v for v in VOICES for kind in ("Airway", "Cutter"))):

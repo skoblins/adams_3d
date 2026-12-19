@@ -52,7 +52,11 @@ class AcousticTests(unittest.TestCase):
     def test_hardware_observations_are_specific_to_geometry_and_reed(self):
         lookup = self.acoustic["hardware_observation"]
         model = self.acoustic["playing_model"](self.model)
-        self.assertIsNone(lookup(self.candidate, model))
+        current = lookup(self.candidate, model)
+        self.assertIsNotNone(current)
+        self.assertEqual(current["source"], "this drone with the reed F plays very well")
+        self.assertIsNone(current["reported_pitch"])
+        self.assertIsNone(lookup(dict(self.candidate, bore_d=self.candidate["bore_d"]+0.01), model))
         successful = dict(self.candidate, channel_len=832.0515039780024,
                           bore_d=7.838272699654979, bore_end_d=9.580111077356086)
         observation = lookup(successful, model)

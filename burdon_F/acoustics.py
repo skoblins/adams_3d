@@ -53,6 +53,9 @@ HARDWARE_OBSERVATIONS = (
     dict(channel_len=832.0515039780024, bore_d=TESTED_BORE, bore_end_d=TESTED_OUTLET,
          tongue_t=TESTED_TONGUE, tip_gap=TESTED_TIP_GAP,
          reported_pitch="F", source="perfect result"),
+    dict(channel_len=859.5497011956314, bore_d=PROFILE_INLET, bore_end_d=PROFILE_OUTLET,
+         tongue_t=TESTED_TONGUE, tip_gap=TESTED_TIP_GAP,
+         reported_pitch=None, source="this drone with the reed F plays very well"),
 )
 
 

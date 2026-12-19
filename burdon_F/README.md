@@ -5,7 +5,8 @@ The tested 776.147905 mm version played F-sharp with the current reed. Its
 832.051504 mm successor, with the same bore and reed, was reported to play
 perfectly. This new version widens the taper to **30% of mean diameter** while
 retuning channel length to preserve the successful version's modeled pitch.
-The new profile has not yet been hardware-tested.
+The player reported that this 30% version with the F reed plays very well;
+no exact pitch, pressure or playing conditions were supplied.
 The acoustic calculation uses the D reference snapshot preserved in the
 [canonical A drone](../burdon_A/README.md).
 
@@ -69,12 +70,11 @@ values do not establish real-world air consumption or playing pressure. See the
 Test the F and D
 under the same conditions at low, normal and high bag pressure.
 
-The acoustic source records both qualitative hardware observations: F-sharp
-at 776.147905 mm and the successful F result at 832.051504 mm, with the
-0.45 mm reed. It reports an observation only for matching bore and reed
-dimensions; it does not treat the reports as exact frequency measurements.
-This 30% profile preserves the successful version's modeled pitch but awaits
-its own hardware test.
+The acoustic source records qualitative hardware observations: F-sharp at
+776.147905 mm, the successful F result at 832.051504 mm, and good playability
+at 859.549701 mm with the 30% taper and 0.45 mm reed. It reports an observation
+only for matching bore and reed dimensions; it does not treat the reports as
+exact frequency measurements.
 
 ## Printing and regeneration
 

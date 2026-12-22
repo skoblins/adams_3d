@@ -156,6 +156,42 @@ def extract_geometry(root, output):
                         "thickness_m": box.YLength / 1000,
                         "area_m2": face.Area / 1e6,
                     })
+                airflow_variant = next(
+                    (obj for obj in doc.Objects
+                     if obj.TypeId == "PartDesign::Body"
+                     and obj.Label == "Chanter reed - 30% less airflow"),
+                    None,
+                )
+                reed_solids = ("Body", "Body001", "Body002", "Body003", "Body004")
+                air_window = None
+                if airflow_variant is not None:
+                    solid(airflow_variant)
+                    variant_vars = next(
+                        obj for obj in airflow_variant.Group if obj.TypeId == "App::VarSet"
+                    )
+                    variant_sketch = next(
+                        obj for obj in airflow_variant.Group
+                        if obj.TypeId == "Sketcher::SketchObject"
+                        and any("air_window_half_width" in expr
+                                for _, expr in obj.ExpressionEngine)
+                    )
+                    reference_sketch = doc.getObject("Sketch002")
+                    variant_wires = variant_sketch.Shape.Wires
+                    reference_wires = reference_sketch.Shape.Wires
+                    if (len(variant_wires) != 1 or not variant_wires[0].isClosed()
+                            or len(reference_wires) != 1 or not reference_wires[0].isClosed()):
+                        raise ValueError("Air-window profiles must each be one closed sketch wire")
+                    opening_area = Part.Face(variant_wires[0]).Area / 1e6
+                    reference_area = Part.Face(reference_wires[0]).Area / 1e6
+                    air_window = {
+                        "variant_label": airflow_variant.Label,
+                        "half_width_m": num(variant_vars.air_window_half_width) / 1000,
+                        "opening_area_m2": opening_area,
+                        "reference_area_m2": reference_area,
+                        "area_ratio": opening_area / reference_area,
+                        "method": "Closed sketch profile face area; ratio to original Sketch002.",
+                    }
+                    reed_solids += (airflow_variant.Name,)
                 geometry[key] = {
                     "leaf_profile": profile,
                     "leaf_profile_method": "actual Body002 slices; endpoint samples inset 0.001 mm",
@@ -170,8 +206,10 @@ def extract_geometry(root, output):
                         "Sketch010 binds root thickness to leaf_start_thickness, tip thickness "
                         "to leaf_end_thickness, and length to leaf_len."
                     ),
-                    "solids": signatures(doc, ("Body", "Body001", "Body002", "Body003", "Body004")),
+                    "solids": signatures(doc, reed_solids),
                 }
+                if air_window is not None:
+                    geometry[key]["air_window"] = air_window
                 continue
 
             wall = solid(doc.getObject("PipeBody" if key == "round" else "HexBody"))

@@ -1,0 +1,13 @@
+{
+  "record_type": "archaic_qualitative_feedback_correction",
+  "id": "archaic-f-020-001",
+  "date_recorded": "2026-12-19",
+  "corrects": "archaic-f-002-001",
+  "source": "I tested now the F chanter 0.2.0 version and I have to say that I was wrong about the 3rd hole- bring it bask to the revious state. Keep the 2nd hole moved like it is now. Additionally move 5th hole 1mm up. Make a 45 degrees taper on this 5th hole.",
+  "tested_cad_file": "chanter-F-archaic-round-back/reference-v0.2.0.FCStd",
+  "tested_cad_sha256": "6b6cd287ec76467c796291c5028a9eee9187ebf489c20d43c9dab3eba7e12032",
+  "hole_order": "top index 0 is the reed-end thumb hole; CAD hole indices ascend from the bell",
+  "correction": "The earlier proposed shift of top hole 3 (CAD hole 4) was mistaken; restore its prior position.",
+  "requested_changes": "Keep top hole 2 (CAD hole 5) shifted 2 mm on F. Move top hole 5 (CAD hole 2) 1 mm toward the reed and undercut it internally at 45 degrees. Apply this to F-sharp with a 1.5 mm shift for top hole 2.",
+  "evidence_limit": "No numerical pitch error was reported; these changes and the effect of the undercut require playing tests. The cylindrical-hole model does not model the undercut."
+}

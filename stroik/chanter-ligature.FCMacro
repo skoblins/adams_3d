@@ -1,0 +1,24 @@
+import importlib
+import os
+import sys
+
+import FreeCAD as App
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import chanter_ligature
+
+importlib.reload(chanter_ligature)
+doc = App.ActiveDocument
+project = os.path.join(HERE, "stroik.FCStd")
+if doc is None or os.path.realpath(doc.FileName) != os.path.realpath(project):
+    raise RuntimeError("Open and activate stroik.FCStd before running this macro")
+doc.openTransaction("Regenerate chanter ligature")
+try:
+    chanter_ligature.build(doc)
+    doc.commitTransaction()
+except Exception:
+    doc.abortTransaction()
+    raise
+doc.save()
+print("Saved", project)

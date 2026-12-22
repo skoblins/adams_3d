@@ -20,6 +20,8 @@ P = dict(
     start_arc_r=4.6, exit_curl_r=6.0, exit_curl_deg=60.0,
     exit_bend_r=5.2, turns=3, top_fillet=3.0,
     bottom_chamfer=0.4, tip_chamfer=0.8, seat_chamfer=0.5,
+    reed_tail_od=9.7, reed_tail_len=15.0, reed_seal_wall=2.0,
+    reed_seal_radial_interference=0.0, reed_seal_infill_pct=5.0,
 )
 # Hardware calibration: the 876.096 mm taper print played E2 at the reference reed setting.
 MEASURED_LEN, MEASURED_CENTS = 876.09593, 200.0
@@ -111,6 +113,22 @@ def pitch_namespace(doc, action):
 
 def parameters(doc):
     vs = doc.VarSet
+    settings = (
+        ("reed_tail_od", "Length", P["reed_tail_od"], "Reed seal",
+         "Outside diameter of the rigid reed tail."),
+        ("reed_tail_len", "Length", P["reed_tail_len"], "Reed seal",
+         "Length of the rigid reed tail and TPU sleeve."),
+        ("reed_seal_wall", "Length", P["reed_seal_wall"], "Reed seal",
+         "Radial wall of the separate reed-tail sleeve."),
+        ("reed_seal_radial_interference", "Length", P["reed_seal_radial_interference"], "Reed seal",
+         "Radial compression of the TPU sleeve ID against the rigid tail."),
+        ("reed_seal_infill_pct", "Float", P["reed_seal_infill_pct"], "Reed seal",
+         "Recommended TPU infill percentage; set in the slicer."),
+    )
+    for name, kind, value, group, description in settings:
+        if name not in vs.PropertiesList:
+            vs.addProperty("App::Property"+kind, name, group, description)
+            setattr(vs, name, value)
     if "folded_reference_len" not in vs.PropertiesList:
         vs.addProperty("App::PropertyLength", "folded_reference_len", "Folded",
                        "Cylindrical reference path for pitch matching, independent of straight length edits.")
@@ -317,6 +335,10 @@ def build(p):
     seat = seat.fuse(Part.makeCone(r, sr, sr-r, v(0, 0, ztip-inlet_length(p))))
     seat = seat.fuse(Part.makeCone(sr, sr+p["seat_chamfer"], p["seat_chamfer"],
                                   v(0, 0, ztip-p["seat_chamfer"])))
+    pocket = Part.makeCylinder(p["reed_tail_od"]/2+p["reed_seal_wall"],
+                               p["reed_tail_len"]+0.002,
+                               v(0, 0, ztip-p["reed_tail_len"]))
+    seat = seat.fuse(pocket)
     tipcap = Part.makeCylinder(r, 1, v(0, 0, ztip-0.01))
     outlet = Part.makeCylinder(rmax, 1, v(out.x, out.y, -0.99))
     outlet = outlet.fuse(Part.makeCone(rmax+ch, rmax-ch, 2*ch, v(out.x, out.y, 0)))
@@ -582,6 +604,15 @@ def validate(p, spine, channel, part, info):
           f"{info['label_clearance']:.3f} mm to the airway")
 
 
+def reed_tail_seal(p):
+    outer_r = p["reed_tail_od"]/2+p["reed_seal_wall"]
+    inner_r = p["reed_tail_od"]/2-p["reed_seal_radial_interference"]
+    outer = Part.makeCylinder(outer_r, p["reed_tail_len"], App.Vector(0, 0, 0))
+    inner = Part.makeCylinder(inner_r, p["reed_tail_len"]+0.002,
+                              App.Vector(0, 0, -0.001))
+    return outer.cut(inner).removeSplitter()
+
+
 def export_mesh(doc):
     import Mesh
     import MeshPart
@@ -599,6 +630,38 @@ def export_mesh(doc):
     doc.Mesh.Mesh = mesh
     doc.Mesh.Visibility = False
     print("EXPORTED", path, facets, "facets")
+
+    vs = doc.VarSet
+    p = {key: number(getattr(vs, key)) for key in (
+        "reed_tail_od", "reed_tail_len", "reed_seal_wall",
+        "reed_seal_radial_interference", "reed_seal_infill_pct",
+    )}
+    seal = reed_tail_seal(p)
+    require(seal.isValid() and len(seal.Solids) == 1, "Invalid D reed-tail TPU seal.")
+    seal_obj = doc.getObject("ReedTailSeal")
+    if seal_obj is None:
+        seal_obj = doc.addObject("Part::Feature", "ReedTailSeal")
+    seal_obj.Label = "reed-tail-seal-D (TPU, 5% infill)"
+    seal_obj.Shape = seal
+    if "InfillPercent" not in seal_obj.PropertiesList:
+        seal_obj.addProperty("App::PropertyFloat", "InfillPercent", "Printing",
+                             "Recommended flexible-filament infill percentage.")
+    seal_obj.InfillPercent = p["reed_seal_infill_pct"]
+    seal_mesh = MeshPart.meshFromShape(Shape=seal, LinearDeflection=0.025,
+                                      AngularDeflection=math.radians(2), Relative=False)
+    require(seal_mesh.isSolid() and not seal_mesh.hasNonManifolds(), "Invalid reed-tail TPU mesh.")
+    require(not seal_mesh.getSelfIntersections(), "Self-intersections: reed-tail TPU mesh.")
+    seal_path = os.path.join(HERE, "reed-tail-seal-D (Meshed).stl")
+    seal_mesh.write(seal_path, "STL")
+    with open(seal_path, "rb") as handle:
+        handle.seek(80)
+        seal_facets = struct.unpack("<I", handle.read(4))[0]
+    require(os.path.getsize(seal_path) == 84+50*seal_facets,
+            "Reed-tail TPU STL is not binary.")
+    loaded = Mesh.Mesh(seal_path)
+    require(loaded.isSolid() and loaded.CountFacets == seal_facets,
+            "Exported reed-tail TPU STL failed reload.")
+    print("EXPORTED", os.path.basename(seal_path), seal_facets, "facets")
 
 
 def main():

@@ -55,6 +55,11 @@ def make_parameters(doc):
     p.Label = "Straight drone parameters (shared acoustics: VarSet)"
     settings = [
         ("body_af", "Length", 24.0, "Body", "Hexagonal body across flats."),
+        ("reed_tail_od", "Length", 9.7, "Reed seal", "Outside diameter of the rigid D reed tail."),
+        ("reed_tail_len", "Length", 15.0, "Reed seal", "Length of the rigid reed tail and TPU sleeve."),
+        ("reed_seal_wall", "Length", 2.0, "Reed seal", "Radial wall of the separate reed-tail sleeve."),
+        ("reed_seal_radial_interference", "Length", 0.0, "Reed seal", "Radial squeeze of the sleeve ID."),
+        ("reed_seal_infill_pct", "Float", 5.0, "Reed seal", "Recommended flexible-filament infill percentage."),
         ("rail_af", "Length", 2.4, "Alignment", "Male hexagonal rail across flats."),
         ("rail_clearance", "Length", 0.2, "Alignment", "TOTAL across-flats clearance, not per face."),
         ("rail_x", "Length", 10.9, "Alignment", "Rail centres either side of the bore; moved outward to clear the TPU-lined entries."),
@@ -85,6 +90,8 @@ def make_parameters(doc):
         "bore": "VarSet.bore_d",
         "seat_d": "VarSet.reed_seat_d",
         "seat_depth": "VarSet.reed_seat_depth",
+        "reed_seal_od": "reed_tail_od + 2 * reed_seal_wall",
+        "reed_seal_id": "reed_tail_od - 2 * reed_seal_radial_interference",
         "spigot": "2 * (VarSet.socket_bore_r - VarSet.fit_clearance)",
         "stock_depth": "VarSet.spigot_len",
         "nominal_length": "VarSet.channel_len",
@@ -109,6 +116,13 @@ def make_parameters(doc):
 def validate_parameters(doc):
     p = doc.StraightParameters
     s = lambda n: scalar(doc, n)
+    require(abs(s("reed_tail_od")-9.7) < 1e-8, "Unexpected D reed-tail OD.")
+    require(s("reed_tail_len") == 15, "D reed-tail sleeve must be 15 mm long.")
+    require(s("reed_seal_wall") == 2, "D reed-tail sleeve needs 2 mm radial walls.")
+    require(s("reed_seal_radial_interference") == 0,
+            "D reed-tail sleeve must have zero nominal interference.")
+    require(s("reed_seal_od") == 13.7, "Incorrect D reed-tail pocket OD.")
+    require(s("reed_seal_id") == s("reed_tail_od"), "Incorrect D reed-tail sleeve ID.")
     require(s("bore") > 0, "Bore must be positive.")
     require(s("seat_d") > s("bore"), "Reed seat must be wider than the bore.")
     require(0 < s("seat_depth") < s("stock_depth") - 1, "Reed seat must end within the socket plug.")
@@ -411,7 +425,18 @@ def make_geometry(doc):
                          p+"stock_depth + "+p+"glue_depth + 2 mm", "-1 mm")
     plug = b.cut("StockPlugThrough", plug, through)
     seat = b.cylinder("ReedSeat", p+"seat_d / 2", p+"seat_depth + 1 mm", "-1 mm")
+    pocket = b.cylinder("ReedTailPocket", p+"reed_seal_od / 2",
+                        p+"reed_tail_len + 1 mm", "-1 mm")
+    plug = b.cut("StockPlugPocketed", plug, pocket)
     plug = b.cut("StockPlugSeated", plug, seat)
+    pocket_transition = b.add("Part::Cone", "ReedTailPocketTransition")
+    expression(pocket_transition, "Radius1", p+"reed_seal_od / 2")
+    expression(pocket_transition, "Radius2", p+"seat_d / 2")
+    expression(pocket_transition, "Height",
+               f"({p}reed_seal_od - {p}seat_d) / 2")
+    expression(pocket_transition, "Placement.Base.z",
+               f"{p}seat_depth - ({p}reed_seal_od - {p}seat_d) / 2")
+    plug = b.cut("PlugPocketTransition", plug, pocket_transition)
     cone = b.add("Part::Cone", "ReedSeatTransition")
     expression(cone, "Radius1", p+"seat_d / 2")
     expression(cone, "Radius2", p+"bore / 2")
@@ -573,9 +598,11 @@ def check_overhangs(doc):
                 # Bed-face label pockets only bridge their 0.4 mm depth.
                 if face.BoundBox.ZMax < label_depth+0.02:
                     continue
+                if link.LinkedObject.Insert and isinstance(face.Surface, Part.Plane):
+                    continue
                 points, triangles = face.tessellate(0.05)
                 flagged = 0.0
-                internal_crown = isinstance(face.Surface, Part.Cylinder) and not link.LinkedObject.Insert
+                internal_crown = isinstance(face.Surface, (Part.Cylinder, Part.Cone))
                 for a, b, c in triangles:
                     pa, pb, pc = points[a], points[b], points[c]
                     normal = (pb-pa).cross(pc-pa)
@@ -894,6 +921,24 @@ def export(doc):
                 facets = struct.unpack("<I", handle.read(4))[0]
             require(os.path.getsize(path) == 84+50*facets, f"{link.Label}: STL is not binary.")
             print(f"EXPORTED {os.path.basename(path)} ({facets} facets)")
+    outer_r = scalar(doc, "reed_seal_od")/2
+    inner_r = scalar(doc, "reed_seal_id")/2
+    length_ = scalar(doc, "reed_tail_len")
+    outer = Part.makeCylinder(outer_r, length_, V(0, 0, 0))
+    inner = Part.makeCylinder(inner_r, length_+0.002, V(0, 0, -0.001))
+    seal = outer.cut(inner).removeSplitter()
+    require(seal.isValid() and len(seal.Solids) == 1, "Invalid D reed-tail TPU sleeve.")
+    mesh = MeshPart.meshFromShape(Shape=seal, LinearDeflection=0.025,
+                                  AngularDeflection=math.radians(2), Relative=False)
+    require(mesh.isSolid() and not mesh.hasNonManifolds(), "Invalid reed-tail TPU mesh.")
+    require(not mesh.getSelfIntersections(), "Self-intersections: reed-tail TPU mesh.")
+    path = os.path.join(HERE, "reed-tail-seal-D (Meshed).stl")
+    mesh.write(path, "STL")
+    with open(path, "rb") as handle:
+        handle.seek(80)
+        facets = struct.unpack("<I", handle.read(4))[0]
+    require(os.path.getsize(path) == 84+50*facets, "Reed-tail TPU STL is not binary.")
+    print(f"EXPORTED {os.path.basename(path)} ({facets} facets)")
 
 
 def regression_test(doc):

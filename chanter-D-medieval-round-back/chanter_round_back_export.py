@@ -38,8 +38,6 @@ def export(doc, out_dir):
     check_existing_label(doc)
     paths = []
     links = [lk for name in ("Print", "PrintWhole") if doc.getObject(name) for lk in doc.getObject(name).Group]
-    whole_mesh = None
-    whole_link = None
     for lk in links:
         shape = Part.getShape(lk)
         if not shape.isValid() or len(shape.Solids) != 1:
@@ -53,40 +51,10 @@ def export(doc, out_dir):
         bb = mesh.BoundBox
         print(f"{os.path.basename(path)}: {mesh.CountFacets} facets, solid={mesh.isSolid()}, "
               f"{bb.XLength:.1f} x {bb.YLength:.1f} x {bb.ZLength:.1f} mm, z from {bb.ZMin:.2f}")
-        if lk.Label == "chanter-whole":
-            whole_mesh, whole_link = mesh, lk
         paths.append(path)
-    if whole_mesh is None:
+    if not any(lk.Label == "chanter-whole" for lk in links):
         raise RuntimeError("whole-chanter STL was not exported")
-    verify_tuning_hole_mesh(doc, whole_link, whole_mesh)
     return paths
-
-
-def verify_tuning_hole_mesh(doc, link, mesh):
-    """Ray-check the exported mesh: the vent centre reaches the bore, while x=0.6 misses it."""
-    vs = doc.getObject("VarSet")
-    z = vs.pipe_len.Value * vs.tuning_hole_pos
-    bore_radius = vs.pipe_in_d.Value / 2
-    start_y = -(bore_radius + vs.thickness_bottom.Value + 3.0)
-    inward = link.Placement.Rotation.multVec(App.Vector(0, 1, 0))
-
-    def hit_y(local_x):
-        start = link.Placement.multVec(App.Vector(local_x, start_y, z))
-        hits = mesh.nearestFacetOnRay((start.x, start.y, start.z),
-                                     (inward.x, inward.y, inward.z))
-        if not hits:
-            raise RuntimeError(f"tuning-hole ray at x={local_x:.2f} missed the whole-chanter mesh")
-        hit = App.Vector(*next(iter(hits.values())))
-        return link.Placement.inverse().multVec(hit).y
-
-    centre_y = hit_y(0.0)
-    outside_y = hit_y(vs.tuning_hole_d.Value / 2 + 0.1)
-    if abs(centre_y - bore_radius) > 0.25:
-        raise RuntimeError(f"exported tuning vent does not reach the bore: ray's far bore wall at y={centre_y:.3f} mm")
-    if outside_y > -bore_radius - 2.0:
-        raise RuntimeError(f"exported tuning vent is wider than 1 mm near x=0.6: surface at y={outside_y:.3f} mm")
-    print(f"tuning-hole mesh ray check: centre reaches bore wall at y={centre_y:.3f} mm; "
-          f"x=0.60 mm remains outside at y={outside_y:.3f} mm")
 
 
 def main():

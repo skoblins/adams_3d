@@ -3,7 +3,14 @@
 The body, collar filler, plugs and horn are those of chanter-D-medieval-round-back (8 mm cylindrical
 bore). The playing-tested v0.0.2 CAD provides the eight hole positions, diameters, angles and bore
 length. The axial dimensions are scaled for an 80-cent reduction, the lowest hole is reduced and
-shifted towards the reed, and a 1.5 mm tuning vent is added. The collar filler prints separately.
+shifted towards the reed, and a 2.5 mm through tuning vent is added. The collar filler prints separately.
+The A# hole moves 2 mm toward the reed and is enlarged to 7 mm; the F hole moves 1 mm and is internally undercut.
+The undercut blends into the bore below its roof to avoid an abrupt unsupported shelf.
+The C' hole moves 2 mm toward the bell and is enlarged to 6 mm; the lowest D hole moves another 1 mm toward the reed.
+The bell end extends 3 mm, the F hole moves 1 mm toward it, and the tuning vent moves 3 mm toward it.
+The lowest D hole moves 2 mm toward the reed, the F hole grows to 7 mm, and C' moves 1.5 mm toward the bell.
+The E hole moves 1 mm toward the reed.
+The F tonic throat is 6 mm. A 1 mm, 45-degree bevel clears the reed at the 8 mm bore entry.
 
 Coordinates: chanter axis = +z. z = 0 is the bell end of the fingered bore, z = pipe_len its reed end.
 Finger holes face -y ("front"); azimuth 180 deg is the back (thumb side, the print bed side).
@@ -32,9 +39,10 @@ FCSTD = os.path.join(_SCRIPT_DIR, "chanter-F-archaic-round-back.FCStd")
 DESIGN = os.path.join(_SCRIPT_DIR, "design.json")
 REFERENCE = os.path.join(_SCRIPT_DIR, "reference-v0.0.2.FCStd")
 REFERENCE_SHA256 = "bcb4172c6ea871ce0ecf16706edc5bcc282724f9f4b28228aa754b76918a5549"
-RELEASE_VERSION = "0.2.0"
+RELEASE_VERSION = "0.17.0"
 AXIAL_SCALE = 2 ** (80.0 / 1200.0)
 LOWEST_HOLE_SHIFT_MM = 1.705274
+BELL_EXTENSION_MM = 3.0
 HORN_SECTIONS = 16  # loft intervals per horn surface (fixed topology: edit and rebuild to change)
 BARBS = 6           # barbs per plug
 RELIEF_MIN = 0.02   # mm: smaller chimney differences are left alone
@@ -90,7 +98,7 @@ def derived(top_hole):
         ("top_z", "Length", "$pipe_len + $socket_len + $bag_plug_len", "Height of the bag plug end."),
         ("socket_top_z", "Length", "$pipe_len + $socket_len", "Height of the stopper."),
         ("half_width", "Length", "$socket_stopper_d / 2", "Half width at the circular stopper."),
-        ("r_bottom", "Length", "$bottom_d / 2", "Circular front radius at the bell end."),
+        ("r_bottom", "Length", f"$bottom_d / 2 + ($thickness_bottom - $thickness_top) * {BELL_EXTENSION_MM} mm / ($pipe_len - {BELL_EXTENSION_MM} mm)", "Circular front radius extended along the original taper."),
         ("r_top", "Length", "$pipe_in_d / 2 + $thickness_top", "Circular front radius at the reed end."),
         ("socket_h", "Length", "$pipe_len + $socket_len - $socket_start_z", "Flare height."),
         ("kink_z", "Length", "($r_bottom - $r_top + ($socket_stopper_d / 2 - $r_top) / $socket_h * $socket_start_z)"
@@ -116,18 +124,26 @@ def load_design(path=DESIGN):
     try:
         v = reference.VarSet
         number = lambda q: float(getattr(q, "Value", q))
-        design["pipe_len_mm"] = number(v.pipe_len) * AXIAL_SCALE
+        previous_len = number(v.pipe_len) * AXIAL_SCALE
+        design["pipe_len_mm"] = previous_len + BELL_EXTENSION_MM
         design["pipe_in_d_mm"] = number(v.pipe_in_d)
         for h in holes:
             i = h["index"]
-            h["pos"] = number(getattr(v, f"hole_{i}_pos"))
+            z = number(getattr(v, f"hole_{i}_pos")) * previous_len
             h["diameter_mm"] = number(getattr(v, f"hole_{i}_d"))
             h["angle_deg"] = number(getattr(v, f"hole_{i}_angle"))
             if i == 0:
-                h["pos"] += LOWEST_HOLE_SHIFT_MM / design["pipe_len_mm"]
+                z += LOWEST_HOLE_SHIFT_MM
                 h["diameter_mm"] = 7.0
+            if i in (2, 5, 6):
+                h["diameter_mm"] = {2: 6.0, 5: 7.0, 6: 6.0}[i]
+            z += {0: 1.0, 2: 1.0, 5: 2.0, 6: -2.0}.get(i, 0.0)
+            z += BELL_EXTENSION_MM - (1.0 if i == 2 else 0.0)
+            z += {0: 2.0, 1: 1.0, 2: -0.5, 6: -2.0}.get(i, 0.0)
+            h["pos"] = z / design["pipe_len_mm"]
             h["z_mm"] = h["pos"] * design["pipe_len_mm"]
-            h["chimney_mm"] = (number(v.r_bottom) + (number(v.r_top) - number(v.r_bottom))
+            r_bottom = number(v.r_bottom) + (number(v.r_bottom) - number(v.r_top)) * BELL_EXTENSION_MM / previous_len
+            h["chimney_mm"] = (r_bottom + (number(v.r_top) - r_bottom)
                                * h["pos"] - design["pipe_in_d_mm"] / 2)
     finally:
         App.closeDocument(reference.Name)
@@ -219,7 +235,10 @@ def plug_with_barbs(doc, prefix, out_d, length, barb, z0):
 def hole_reliefs(p, design):
     """Countersinks that restore the circular-wall chimney of back holes under the flat back."""
     out = []
-    r0, r1 = p["pipe_in_d"] / 2 + p["thickness_bottom"], p["pipe_in_d"] / 2 + p["thickness_top"]
+    r1 = p["pipe_in_d"] / 2 + p["thickness_top"]
+    r0 = (p["pipe_in_d"] / 2 + p["thickness_bottom"]
+          + (p["thickness_bottom"] - p["thickness_top"]) * BELL_EXTENSION_MM
+          / (p["pipe_len"] - BELL_EXTENSION_MM))
     for h in design["holes"]:
         r, az = r0 + (r1 - r0) * h["pos"], math.radians(h["angle_deg"])
         if math.cos(az - math.pi) > 0.5:
@@ -305,9 +324,23 @@ def make_chanter(doc, p, design):
                   Placement=f"placement(vector(0 mm; 0 mm; $pipe_len * $hole_{h['index']}_pos); "
                             f"rotation($hole_{h['index']}_angle; 0; 90))")
              for h in design["holes"]]
-    holes.append(feat(doc, "Part::Cylinder", "TuningHole", Radius="0.75 mm",
+    holes.append(feat(doc, "Part::Cone", "UndercutLeadIn2",
+                      Radius1="$hole_2_d / 2", Radius2="$hole_2_d / 2 + 1.01 mm",
+                      Height="$pipe_in_d / 2 + 0.01 mm",
+                      Placement="placement(vector(0 mm; 0 mm; $pipe_len * $hole_2_pos); "
+                                "rotation($hole_2_angle; 0; 90))"))
+    holes.append(feat(doc, "Part::Cone", "Undercut2",
+                      Radius1="$hole_2_d / 2 + 1 mm", Radius2="$hole_2_d / 2",
+                      Height="1 mm",
+                      Placement="placement(vector(0 mm; 0 mm; $pipe_len * $hole_2_pos); "
+                                "rotation($hole_2_angle; 0; 90)) * "
+                                "placement(vector(0 mm; 0 mm; $pipe_in_d / 2); rotation(0; 0; 0))"))
+    holes.append(feat(doc, "Part::Cylinder", "TuningHole", Radius="1.25 mm",
                       Height="$pipe_in_d + $thickness_bottom",
                       Placement="placement(vector(0 mm; 0 mm; 3 mm); rotation(0; 0; 90))"))
+    holes.append(feat(doc, "Part::Cylinder", "TuningHoleBack", Radius="1.25 mm",
+                      Height="$back_plane + 1 mm",
+                      Placement="placement(vector(0 mm; 0 mm; 3 mm); rotation(0; 0; -90))"))
     for kind, i, _diff in hole_reliefs(p, design):
         if kind == "countersink":
             depth = f"($back_plane - {r_at(i)} + 0.3 mm)"
@@ -323,6 +356,9 @@ def make_chanter(doc, p, design):
     bores = fuse(doc, "Bores", [
         cyl(doc, "Bore", "$pipe_in_d / 2", "$top_z + $horn_plug_len + 2 mm", "-$horn_plug_len - 1 mm"),
         cyl(doc, "ReedSeat", "$bag_plug_in_d / 2", "$socket_len + $bag_plug_len + 1 mm", "$pipe_len"),
+        # Overlap into the reed seat avoids a coincident end face in the bore union.
+        cone(doc, "ReedEntryBevel", "$pipe_in_d / 2", "$pipe_in_d / 2 + 1.001 mm",
+             "1.001 mm", "$pipe_len - 1 mm"),
     ])
     make_collar(doc, clipped, bores)
     unlabelled = boolean(doc, "Part::Cut", "ChanterUnlabelled", clipped, bores)

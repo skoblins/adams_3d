@@ -164,6 +164,8 @@ The document has two independent MK4 layouts, `StraightPrintLower` and `Straight
 | Lower | `straight-lower-section-1`, `straight-lower-section-2`, `straight-plug`, `straight-lower-connector-1`, `straight-lower-plug-seal`, `straight-lower-tenon-seal`, `straight-lower-connector-1-seal-1`, `straight-lower-connector-1-seal-2` |
 | Upper | `straight-upper-section-1`, `straight-upper-section-2`, `straight-tenon`, `straight-upper-connector-1`, `straight-upper-slide-seal-1`, `straight-upper-slide-seal-2`, `straight-upper-connector-1-seal-1`, `straight-upper-connector-1-seal-2` |
 
+A separate `reed-tail-seal-D (Meshed).stl` prints upright in TPU. It is **Ø13.7 mm OD / Ø9.7 mm ID × 15 mm**, with zero nominal radial interference on the existing D reed tail and 2 mm radial walls.
+
 Print the rigid parts in PETG and the eight Burdon seal sections in flexible TPU with **5% infill**. The two 20 mm stem liners remain whole; the 60 mm connector liners print as two 30 mm sections each, and the 70 mm tuning liner as two 35 mm sections. All liners have a 45-degree internal entry bevel, 1 mm axially and radially, on the plug-entry end only. Fit the paired sections end-to-end to cover each full receiving bore. The 5% infill is a slicer setting; it is not embedded in the STL. A brim can help stabilise the slender upright tuning tube. Check fit and airtightness physically before playing; adjust `seal_radial_interference` if insertion force or tuning-slide torque is unsuitable.
 
 ### Assembly
@@ -171,7 +173,7 @@ Print the rigid parts in PETG and the eight Burdon seal sections in flexible TPU
 1. Press the two 30 mm liner sections end-to-end into each connector pocket, then fit the 60 mm connector. Bring the staggered section halves together so the rails align. No glue is used at either body seam.
 2. Fit the 20 mm plug-stem and tuning-tube-stem liners in the lower body's sockets, then press in the rigid inserts to their shoulders. No glue is used.
 3. Fit the two 35 mm TPU sections end-to-end in the upper tuning socket. Slide the upper assembly over the tuning tube; start with **20 mm between the body shoulders**, giving 50 mm engagement. Do not add PTFE/hemp wrapping or grease until the TPU fit has been tested.
-4. Fit the existing D reed into the unchanged Ø10 seat with its usual sealing wrap. Follow the [reed setup](../burdon_reed_D/README.md), then tune under playing pressure. Pulling the pipe slide out generally lowers pitch; the reed's tuning plug and ligature remain available.
+4. Press the separate Ø13.7 mm OD / Ø9.7 mm ID × 15 mm TPU reed-tail sleeve into the enlarged reed pocket, then fit the existing D reed tail. The sleeve has 2 mm radial walls and zero nominal interference; do not add hemp or extra interference. Follow the [reed setup](../burdon_reed_D/README.md), then tune under playing pressure. Pulling the pipe slide out generally lowers pitch; the reed's tuning plug and ligature remain available.
 5. Press the separate full-length liner into the standard bag socket (see [bagpipe_socket](../bagpipe_socket/README.md)), then insert the Ø20.1 bag spigot. The socket liner is 86 mm long, with a Ø19.9 mm free ID.
 
 ## Model and scripts

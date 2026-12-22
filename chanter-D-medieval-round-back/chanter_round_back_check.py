@@ -1,4 +1,4 @@
-"""Validate the saved 80-cents-lower D round-back chanter and its print layout.
+"""Validate the saved proportionally retuned D round-back chanter and its print layout.
 
 The check is self-contained: it uses the intended pre-revision preset dimensions,
 not the removed chanter-D-medieval-hex reference document.
@@ -19,7 +19,9 @@ sys.path.insert(0, os.path.join(HERE, "..", "libraries"))
 from chanter_label import check_existing_label
 
 FCSTD = os.path.join(HERE, "chanter-D-medieval-round-back.FCStd")
-FACTOR = 2 ** (80 / 1200)
+MEASURED_D_HZ = 151.0
+TARGET_D_HZ = 146.8323839587038
+FACTOR = 2 ** (80 / 1200) * MEASURED_D_HZ / TARGET_D_HZ
 BASE_PIPE_LEN = 200.0
 BASE_HOLE_POS = (0.082, 0.273, 0.400, 0.483, 0.540, 0.690, 0.786, 0.878, 0.951)
 TOL = 1e-6
@@ -43,17 +45,19 @@ def check(doc):
     except (AttributeError, RuntimeError) as exc:
         fail(f"release label: {exc}")
 
-    version = "0.1.0"
+    version = "0.3.0"
     label = getattr(doc.getObject("LabelFaces"), "Text", "")
     if not label.endswith(f", v{version}"):
         fail(f"expected release label v{version}, got {label!r}")
 
     vs = doc.getObject("VarSet")
     expected_pipe_len = BASE_PIPE_LEN * FACTOR
-    print(f"== pitch scale: 80 cents lower, length factor {FACTOR:.12f}")
+    extra_scale = MEASURED_D_HZ / TARGET_D_HZ
+    print(f"== measured D correction: {MEASURED_D_HZ:.3f} -> {TARGET_D_HZ:.12f} Hz")
+    print(f"  additional length factor {extra_scale:.12f}; total factor from original {FACTOR:.12f}")
     print(f"  fingered bore {number(vs.pipe_len):.6f} mm (expected {expected_pipe_len:.6f} mm)")
     if abs(number(vs.pipe_len) - expected_pipe_len) > TOL:
-        fail("fingered bore length does not match the 80-cent proportional scale")
+        fail("fingered bore length does not match the measured-pitch proportional scale")
 
     print("== playing-hole positions (fraction of pipe unchanged; absolute centre scaled)")
     for i, original_fraction in enumerate(BASE_HOLE_POS):
@@ -72,33 +76,8 @@ def check(doc):
             fail(f"hole {i}: cutter orientation changed")
         print(f"  hole {i}: z={actual_z:8.3f} mm, fraction={fraction:.3f}, d={number(getattr(vs, f'hole_{i}_d')):.1f} mm")
 
-    print("== 1 mm tuning hole near horn plug")
-    tuning = doc.getObject("TuningHole")
-    tune_z = number(vs.pipe_len) * number(vs.tuning_hole_pos)
-    axis = tuning.Placement.Rotation.multVec(V(0, 0, 1))
-    if abs(number(vs.tuning_hole_d) - 1.0) > TOL:
-        fail(f"tuning hole diameter is {number(vs.tuning_hole_d):.6f}, not 1 mm")
-    if abs(tuning.Shape.BoundBox.XLength - 1.0) > TOL:
-        fail(f"tuning-hole cutter diameter is {tuning.Shape.BoundBox.XLength:.6f} mm")
-    if abs(tuning.Placement.Base.z - tune_z) > TOL:
-        fail(f"tuning-hole cutter is at z={tuning.Placement.Base.z:.6f}, expected {tune_z:.6f} mm")
-    if (axis - V(0, -1, 0)).Length > 1e-8:
-        fail(f"tuning hole points {axis}, not out through the printable front (-y)")
-    printed_axis = doc.PrintChanter.Placement.Rotation.multVec(axis)
-    if printed_axis.z < 0.99:
-        fail(f"tuning hole is not facing upward in print orientation: {printed_axis}")
-    first_hole_z = number(vs.pipe_len) * number(vs.hole_0_pos)
-    if first_hole_z - tune_z <= (number(vs.tuning_hole_d) + number(vs.hole_0_d)) / 2:
-        fail("tuning hole intersects the lowest playing hole")
-    if doc.Bores.Shape.common(tuning.Shape).Volume <= 0:
-        fail("tuning-hole cutter does not intersect the acoustic bore")
-    # Sample through the bore wall along the vent to catch a blocked or cosmetic-only hole.
-    for step in range(1, 21):
-        y = -(number(vs.pipe_in_d) / 2 + number(vs.thickness_bottom)) * step / 20
-        if doc.Chanter.Shape.isInside(V(0, y, tune_z), 1e-7, True):
-            fail(f"tuning-hole path is blocked at y={y:.3f} mm")
-            break
-    print(f"  centre z={tune_z:.3f} mm; diameter={number(vs.tuning_hole_d):.1f} mm; axis={axis}")
+    if doc.getObject("TuningHole") is not None or {"tuning_hole_pos", "tuning_hole_d"} & set(vs.PropertiesList):
+        fail("tuning hole must be absent from the model and parameter set")
 
     bad = [obj.Name for obj in doc.Objects if {"Invalid", "Error"} & set(obj.State)]
     if bad:
@@ -163,7 +142,7 @@ finally:
         App.closeDocument(doc.Name)
 check_all_presets()
 
-print("RESULT:", "all scaled-acoustic and round-back geometry checks passed"
+print("RESULT:", "all acoustic and round-back geometry checks passed"
       if not failures else f"{len(failures)} failure(s)")
 sys.stdout.flush()
 if failures:

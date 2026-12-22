@@ -229,6 +229,11 @@ def _validate_geometry(record):
         if point["z_m"] <= previous or min(point[k] for k in ("width_m", "thickness_m", "area_m2")) <= 0:
             raise ValueError("Leaf profile must increase in z with positive section dimensions")
         previous = point["z_m"]
+    air_window = record["components"]["reed"]["geometry"].get("air_window")
+    if air_window is not None:
+        ratio = air_window["opening_area_m2"] / air_window["reference_area_m2"]
+        if ratio >= 1 or not math.isclose(ratio, air_window["area_ratio"], rel_tol=1e-9):
+            raise ValueError("Reduced-flow reed aperture ratio must match its captured areas and be below 1")
 
 
 def _validate_result(record):

@@ -1,8 +1,8 @@
 """Verify chanter-F-sharp-archaic-round-back against design.json and the chanter-D-medieval-round-back body.
 
 Read-only: both documents are opened from disk and closed without saving. Checks
-  * the VarSet against design.json, except that hole 2 matches hole 3's diameter, and every other
-    shared parameter against the round-back document,
+  * the VarSet against the scaled design, with hole 2 enlarged and holes 2 and 5 shifted, and
+    every other shared parameter against the round-back document,
   * recompute state, fully constrained stations with printable rear slopes, single valid solids,
   * the bore and reed-seat cross-sections and the instrument length,
   * the circular front, the side silhouette and the flat back contact,
@@ -64,9 +64,12 @@ for h in design["holes"]:
     i = h["index"]
     got = (num(getattr(vh, f"hole_{i}_pos")), num(getattr(vh, f"hole_{i}_d")), num(getattr(vh, f"hole_{i}_angle")))
     diameter = design["holes"][3]["diameter_mm"] if i == 2 else h["diameter_mm"]
-    if max(abs(a - b) for a, b in zip(got, (h["pos"], diameter, h["angle_deg"]))) > 1e-9:
+    hole_shift = 1.0 if i == 2 else 1.5 if i == 5 else 0.0
+    expected_pos = h["pos"] + hole_shift / L
+    if max(abs(a - b) for a, b in zip(got, (expected_pos, diameter, h["angle_deg"]))) > 1e-9:
         fail(f"hole {i} parameters {got} differ from expected layout")
-    holes.append((i, h["note"], got[0] * L, got[1], got[2], h["chimney_mm"]))
+    chimney = h["chimney_mm"] - 4.0 * hole_shift / L
+    holes.append((i, h["note"], got[0] * L, got[1], got[2], chimney))
 if any(p.startswith(f"hole_{len(holes)}_") for p in vh.PropertiesList):
     fail("VarSet has more holes than design.json")
 DESIGN_DRIVEN = {"pipe_len", "kink_z", "socket_h", "socket_start_z", "socket_top_z", "top_z"}
@@ -78,6 +81,26 @@ for p in diff:
     fail(f"parameter {p}: round-back {num(getattr(vr, p))} here {num(getattr(vh, p))}")
 print(f"  design.json: pipe {L:.2f} mm, bore {num(vh.pipe_in_d):.1f} mm, {len(holes)} holes; "
       f"{len(shared) - len(diff)} of {len(shared)} shared parameters equal the round-back chanter")
+
+print("== changes from v0.1.0")
+previous_doc = App.openDocument(os.path.join(HERE, "reference-v0.1.0.FCStd"))
+try:
+    previous_varset = previous_doc.VarSet
+    if abs(L - num(previous_varset.pipe_len)) > 1e-9:
+        fail("bore length changed from v0.1.0")
+    for i, _note, z, diameter, angle, _chimney in holes:
+        old_z = num(previous_varset.pipe_len) * num(getattr(previous_varset, f"hole_{i}_pos"))
+        expected_shift = 1.0 if i == 2 else 1.5 if i == 5 else 0.0
+        if abs(z - old_z - expected_shift) > 1e-6:
+            fail(f"hole {i} shifted {z - old_z:.6f} mm, expected {expected_shift:.1f} mm")
+        if (abs(diameter - num(getattr(previous_varset, f"hole_{i}_d"))) > 1e-9
+                or abs(angle - num(getattr(previous_varset, f"hole_{i}_angle"))) > 1e-9):
+            fail(f"hole {i} diameter or angle changed from v0.1.0")
+    if (abs(num(doc.TuningHole.Radius) - 0.75) > 1e-9
+            or previous_doc.TuningHole.Placement != doc.TuningHole.Placement):
+        fail("tuning hole must remain in place and be enlarged to 1.5 mm")
+finally:
+    App.closeDocument(previous_doc.Name)
 
 print("== recompute state, stations and solids")
 for obj in doc.Objects:
@@ -194,12 +217,21 @@ for i, note, z, d, az, chimney in holes:
         fail(f"hole {i} measured diameter {measured:.3f}")
     if abs(delta) > CHIMNEY_TOL:
         fail(f"hole {i} chimney differs by {delta:+.3f} mm")
+undercut = doc.Undercut2
+inner_radius, outer_radius, depth = map(num, (undercut.Radius1, undercut.Radius2, undercut.Height))
+if abs(inner_radius - outer_radius - depth) > 1e-6 or abs(outer_radius * 2 - holes[2][3]) > 1e-6:
+    fail("hole 2 undercut must widen inward at 45 degrees from the original throat")
+z2, r2 = holes[2][2], holes[2][3] / 2
+for radial, offset, solid in ((4.15, 0.6, False), (4.15, 1.05, True), (5.2, 0.2, True)):
+    if ch.isInside(V(0, -radial, z2 + r2 + offset), 1e-7, True) != solid:
+        fail(f"hole 2 undercut cross-section at radius {radial:.2f} mm, offset {offset:.2f} mm")
+print(f"  hole 2 inner undercut: 45 degrees, {depth:.2f} mm deep; exterior throat {2 * outer_radius:.2f} mm")
 vent = V(0, -8, 3)
 vent_d = sum(exit_distance(ch, vent, V(0, 0, s), step=0.05, limit=2, inside_wanted=False)
              for s in (1, -1))
 print(f"  tuning hole z 3.00  d {vent_d:.3f} mm")
-if abs(vent_d - 1.0) > 0.01 or any(ch.isInside(V(0, -r, 3), 1e-8, True) for r in (4.1, 6, 8, 10, 12)):
-    fail("tuning hole must be 1 mm and open from the bore to the outside")
+if abs(vent_d - 1.5) > 0.01 or any(ch.isInside(V(0, -r, 3), 1e-8, True) for r in (4.1, 6, 8, 10, 12)):
+    fail("tuning hole must be 1.5 mm and open from the bore to the outside")
 for (i, _n, z0, d0, *_r), (j, _m, z1, d1, *_s) in zip(holes, holes[1:]):
     if z1 - z0 - (d0 + d1) / 2 < 2.0:
         fail(f"holes {i}/{j} edge gap {z1 - z0 - (d0 + d1) / 2:.2f} mm < 2 mm")
@@ -225,8 +257,9 @@ for h in design["holes"]:
     i = h["index"]
     original_distance = num(old.pipe_len) * (1 - num(getattr(old, f"hole_{i}_pos")))
     current_distance = L * (1 - num(getattr(vh, f"hole_{i}_pos")))
-    if abs(current_distance - original_distance * AXIAL_SCALE) > 1e-6:
-        fail(f"hole {i} is not scaled by 80 cents from the tested reference")
+    expected_distance = original_distance * AXIAL_SCALE - (1.0 if i == 2 else 1.5 if i == 5 else 0)
+    if abs(current_distance - expected_distance) > 1e-6:
+        fail(f"hole {i} is not scaled and shifted as expected from the tested reference")
 for name in ("Horn",):
     before = tested.getObject(name).Shape
     after = doc.getObject(name).Shape

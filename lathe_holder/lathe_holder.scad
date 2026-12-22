@@ -1,5 +1,5 @@
 include <constructive/constructive-compiled.scad>
-include <../stroik/variants-pipe.scad>
+include <../stroik/variants-pipe-minor.scad>
 
 
 $fn = 200;

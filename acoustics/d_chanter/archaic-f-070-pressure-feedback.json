@@ -1,0 +1,18 @@
+{
+  "record_type": "archaic_qualitative_pressure_feedback",
+  "id": "archaic-f-070-pressure-001",
+  "date_recorded": "2026-12-20",
+  "source": "User playing report on the F v0.7.0 chanter with the existing reduced-airflow reed.",
+  "tested_cad_file": "chanter-F-archaic-round-back/reference-v0.7.0.FCStd",
+  "tested_cad_sha256": "5c1000ee9ca321bf9ac89b4db83cd4a20977261d50c7889563fa164436aab508",
+  "reed_cad_file": "stroik/stroik.FCStd",
+  "reed_cad_sha256": "3650d4dc72317473f7c2b67be41abf3af71c99357b907638f6740f4da7c11319",
+  "observations": [
+    "Overall tuning is very good when the air pressure is precise, but it fluctuates strongly with small changes in blowing pressure; the smaller holes are most problematic.",
+    "At low pressure, upper-hole notes are too low and bottom-hole notes too high.",
+    "With increasing pressure, upper-hole notes become too high while lower-hole notes become correctly tuned.",
+    "The user reports that the upper holes are almost closing and playing is exhausting."
+  ],
+  "hypotheses_not_measurements": "Reed characteristics or mounting flexibility might be responsible. The player suggests trying a smaller reed; no causal mechanism was established.",
+  "evidence_limit": "This is one qualitative playing report, not individual note measurements. No pressure, frequency, airflow, closure measurement or uncertainty was supplied. It cannot calibrate pressure-response or reed-dynamics model coefficients."
+}

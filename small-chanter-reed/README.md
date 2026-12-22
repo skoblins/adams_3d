@@ -57,11 +57,11 @@ That is smaller than the 18 mm reed-seat bore in the current F archaic and
 D medieval round-back models, although the complete installed assembly still
 needs a physical fit check.
 
-This is a spring clip, not a screw-adjustable clamp: its force depends on the
-actual print, material and tongue. Test fit gently; do not force it over the
-reed or crush the tongue. PETG flex and long-term retention have not been
-verified on a print. Clamp position and tightness strongly affect response,
-so record them when comparing reeds.
+The user reports that this clip works very well. It is a spring clip, not a
+screw-adjustable clamp: its force depends on the actual print, material and
+tongue. Test fit gently; do not force it over the reed or crush the tongue.
+Clamp position and tightness strongly affect response, so record them when
+comparing reeds.
 
 Compare against the existing reed on the same chanter, filament and setup.
 Record each note's pitch at low, comfortable and high pressure, and, if

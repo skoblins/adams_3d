@@ -132,6 +132,19 @@
         "effective_opening_m": {"$ref": "#/$defs/optional_length"},
         "effective_window_width_m": {"$ref": "#/$defs/optional_length"},
         "insertion_depth_m": {"$ref": "#/$defs/optional_length"},
+        "air_window": {
+          "type": "object",
+          "required": ["variant_label", "half_width_m", "opening_area_m2", "reference_area_m2", "area_ratio", "method"],
+          "properties": {
+            "variant_label": {"type": "string"},
+            "half_width_m": {"$ref": "#/$defs/positive"},
+            "opening_area_m2": {"$ref": "#/$defs/positive"},
+            "reference_area_m2": {"$ref": "#/$defs/positive"},
+            "area_ratio": {"type": "number", "minimum": 1e-12, "maximum": 1},
+            "method": {"type": "string"}
+          },
+          "additionalProperties": false
+        },
         "construction_note": {"type": "string"},
         "solids": {"type": "object"}
       },

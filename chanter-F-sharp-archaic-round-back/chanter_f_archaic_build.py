@@ -4,7 +4,8 @@ The body, collar filler, plugs and horn are those of chanter-D-medieval-round-ba
 bore). Eight finger holes; their positions, azimuths and the fingered bore length come from
 design.json (written by chanter_f_archaic_design.py), scaled axially for an 80-cent pitch reduction.
 The sounding F# hole is enlarged to match the next hole; all other diameters are unchanged.
-An additional 1 mm tuning vent is above the horn plug. The chanter prints in one piece lying on its flat
+The A# hole moves 1.5 mm toward the reed; the F hole moves 1 mm and is internally undercut.
+An additional 1.5 mm tuning vent is above the horn plug. The chanter prints in one piece lying on its flat
 back; the circular collar filler is printed separately and glued on.
 
 Coordinates: chanter axis = +z. z = 0 is the bell end of the fingered bore, z = pipe_len its reed end.
@@ -30,7 +31,7 @@ from chanter_label import add_label, check_label
 
 DOC_NAME = "chanter_F_archaic_round_back"
 FCSTD = os.path.join(_SCRIPT_DIR, "chanter-F-sharp-archaic-round-back.FCStd")
-RELEASE_VERSION = "0.1.0"
+RELEASE_VERSION = "0.3.0"
 DESIGN = os.path.join(_SCRIPT_DIR, "design.json")
 AXIAL_SCALE = 2 ** (80.0 / 1200.0)
 HORN_SECTIONS = 16  # loft intervals per horn surface (fixed topology: edit and rebuild to change)
@@ -111,6 +112,10 @@ def load_design(path=DESIGN):
         raise ValueError("design.json: holes must ascend from the bell")
     design["pipe_len_mm"] *= AXIAL_SCALE
     holes[2]["diameter_mm"] = holes[3]["diameter_mm"]
+    for i, shift in ((2, 1.0), (5, 1.5)):
+        holes[i]["pos"] += shift / design["pipe_len_mm"]
+        holes[i]["z_mm"] = holes[i]["pos"] * design["pipe_len_mm"]
+        holes[i]["chimney_mm"] -= shift * (COMMON["thickness_bottom"] - COMMON["thickness_top"]) / design["pipe_len_mm"]
     return design
 
 
@@ -283,7 +288,13 @@ def make_chanter(doc, p, design):
                   Placement=f"placement(vector(0 mm; 0 mm; $pipe_len * $hole_{h['index']}_pos); "
                             f"rotation($hole_{h['index']}_angle; 0; 90))")
              for h in design["holes"]]
-    holes.append(feat(doc, "Part::Cylinder", "TuningHole", Radius="0.5 mm",
+    holes.append(feat(doc, "Part::Cone", "Undercut2",
+                      Radius1="$hole_2_d / 2 + 1.01 mm", Radius2="$hole_2_d / 2",
+                      Height="1.01 mm",
+                      Placement="placement(vector(0 mm; 0 mm; $pipe_len * $hole_2_pos); "
+                                "rotation($hole_2_angle; 0; 90)) * "
+                                "placement(vector(0 mm; 0 mm; $pipe_in_d / 2 - 0.01 mm); rotation(0; 0; 0))"))
+    holes.append(feat(doc, "Part::Cylinder", "TuningHole", Radius="0.75 mm",
                       Height="$pipe_in_d + $thickness_bottom",
                       Placement="placement(vector(0 mm; 0 mm; 3 mm); rotation(0; 0; 90))"))
     for kind, i, _diff in hole_reliefs(p, design):

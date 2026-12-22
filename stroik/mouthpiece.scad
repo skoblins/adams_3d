@@ -1,4 +1,4 @@
-include <variants-pipe.scad>
+include <variants-pipe-minor.scad>
 include <BOSL2/std.scad>
 
 $fn = 200;

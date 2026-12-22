@@ -1,0 +1,36 @@
+{
+  "record_type": "archaic_qualitative_feedback",
+  "id": "archaic-f-002-001",
+  "source": "the chanter F v0.0.2 plays almost deally in mode F# with the new reed. The only poblem is with the hole 2 and 3 counting from the top (0 is the first hole). If you shifted those two by 2mm upwards, I think they would play very well.",
+  "observed": "F v0.0.2 plays almost ideally in F-sharp with the new reed, except for two holes. No frequencies, cents, pressure, or exact pitch errors were reported.",
+  "hypothesis": "Moving the two holes 2 mm toward the reed might improve the notes. This has not been built or playing-tested.",
+  "acoustic_reference_sha256": "aff7ac6a3ae9a4d6fa5951a83ad7d17a3a03c54ecb56158d6d1b18ed432c54e7",
+  "holes_from_top": [2, 3],
+  "proposed_shift_mm": 2.0,
+  "hole_order": "top index 0 is the reed-end thumb hole; CAD hole indices ascend from the bell",
+  "comparison": "The preserved F-sharp v0.1.0 CAD is a separate configuration; its tuning vent is retained and open. No F-sharp tuning problem or corrective shift has been reported.",
+  "configurations": {
+    "f_v0_0_2": {
+      "cad_file": "chanter-F-archaic-round-back/reference-v0.0.2.FCStd",
+      "cad_sha256": "bcb4172c6ea871ce0ecf16706edc5bcc282724f9f4b28228aa754b76918a5549",
+      "pipe_len_mm": 213.1,
+      "bore_d_mm": 8.0,
+      "r_bottom_mm": 12.0,
+      "r_top_mm": 8.0,
+      "positions": [0.082936, 0.274519, 0.401727, 0.541443, 0.652621, 0.760919, 0.878946, 0.954437],
+      "diameters_mm": [8, 8, 6, 7, 7, 6, 5, 6],
+      "tuning_vent": null
+    },
+    "f_sharp_v0_1_0": {
+      "cad_file": "chanter-F-sharp-archaic-round-back/reference-v0.1.0.FCStd",
+      "cad_sha256": "7c47620f2139f00eb8ec6d9eb9825c355a0690e153e85a94413316c5d1a74302",
+      "pipe_len_mm": 211.00881986589985,
+      "bore_d_mm": 8.0,
+      "r_bottom_mm": 12.0,
+      "r_top_mm": 8.0,
+      "positions": [0.082936, 0.274519, 0.401727, 0.541443, 0.652621, 0.760919, 0.878946, 0.954437],
+      "diameters_mm": [8, 8, 7, 7, 7, 6, 6, 6],
+      "tuning_vent": {"z_mm": 3.0, "diameter_mm": 1.0, "state": "open"}
+    }
+  }
+}

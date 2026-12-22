@@ -1,5 +1,5 @@
 include <reed/pipe.scad>
-include <variants-pipe.scad>
+include <variants-pipe-minor.scad>
 
 $fn=100;
 

@@ -1,6 +1,4 @@
-include <variants-pipe.scad>
-include <reed/basic_shapes.scad>
-include <reed/tools.scad>
+include <variants-pipe-minor.scad>
 
 $fn = 100;
 
@@ -85,11 +83,7 @@ module  breath_vent(){
   //  base_pipe_b(l = 2 + eps, d_in = old_pipe_plug_in_d, d_out = variants_pipe_plug_out_d);
 //}
 
-stack(heights = [plug_to_old_mouth_pipe_len, plug_to_old_mouth_pipe_len + 1/*, plug_to_old_mouth_pipe_len + 1 + variants_breath_pipe_len*/]) {
-    //plug_to_old_mouth_pipe();
-    connection_between_2_diameters();
-    breath_vent();
-}
+breath_vent();
 
 //%translate([10, 0, plug_to_old_mouth_pipe_len + 1]) breath_vent_flap();
 

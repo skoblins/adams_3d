@@ -1,13 +1,13 @@
 # D-chanter acoustic reference
 
-An immutable reference for the successful PETG reed with the [round D-chanter](../../chanter-D-medieval/README.md) and [hex D-chanter](../../chanter-D-medieval-hex/README.md), plus an experimental, **uncalibrated** numerical reed-bore model. This is a hypothesis generator and an accumulating evidence dataset, not a certified tuning or consumption predictor.
+An immutable reference for the successful PETG reed with the [round D-chanter](../../chanter-D-medieval/README.md) and [hex D-chanter](../../chanter-D-medieval-hex/README.md), plus an experimental, **uncalibrated** numerical reed-bore model and a reduced-flow reed trial. This is a hypothesis generator and an accumulating evidence dataset, not a certified tuning or consumption predictor.
 
 ## Reference and evidence
 
 | File | Purpose |
 |---|---|
 | [reference.json](reference.json) | Saved VarSets, units, expressions, sketch construction, actual acoustic geometry and source hashes; configuration `d-chanter-reference-001` |
-| [observations.jsonl](observations.jsonl) | One initial user report shared by both variants; append independent subsequent reports |
+| [observations.jsonl](observations.jsonl) | Original successful report and subsequent variant trials, including `playing-report-003` |
 | [model.json](model.json) | Model revision, configuration manifest, calibration status, assumptions, unknowns and future objectives |
 | [schema.json](schema.json) | Versioned JSON Schema for configurations, observations and numerical records |
 | [capture.py](capture.py) | Read-only headless CAD snapshot and comparison |
@@ -15,6 +15,9 @@ An immutable reference for the successful PETG reed with the [round D-chanter](.
 | [solver.py](solver.py) | Experimental frequency-domain coupled reed-bore calculation |
 | [bore.py](bore.py) | Piecewise-conical bore model `d-chanter-model-002`: closed-fingering played modes, pressure-pitch indicators and a hole-position design solver |
 | [pitch_feedback.py](pitch_feedback.py) | Empirical per-note fit from the separate F-sharp/derived-instrument playing reports |
+| [archaic-f-002-feedback.json](archaic-f-002-feedback.json) | F v0.0.2 qualitative playing report, proposed hole shifts, and fingerprinted CAD geometry snapshots |
+| [archaic-f-020-feedback.json](archaic-f-020-feedback.json) | Subsequent F v0.2.0 playing feedback correcting the proposed top-hole-3 shift |
+| [archaic_compare.py](archaic_compare.py) | Repeatable, uncalibrated F and F-sharp comparison of the proposed shifts |
 | [demo_inputs.json](demo_inputs.json) / [demo_results.json](demo_results.json) | Explicit-assumption round/hex examples and a material-stiffness sensitivity case; not playing evidence |
 
 The recorded successful setup has **light pressure, medium airflow, high loudness and a PETG reed**. Its reported sequence is C, D, E, F/F#, G, A, B/H, C, D. **B/H-between is an intentional traditional interval**, neither an error nor a prescribed equal-tempered midpoint. It must be preserved. The raw sequence is retained; F and F# have separate target entries. Repeated C/D entries have distinct IDs without assumed octave numbers.
@@ -31,7 +34,17 @@ Temperature is excluded from observations and calibration predictors. Numerical 
 
 ## Geometry authority
 
-The reference is captured from saved [stroik.FCStd](../../stroik/stroik.FCStd), [chanter-D-medieval.FCStd](../../chanter-D-medieval/chanter-D-medieval.FCStd) and [chanter-D-medieval-hex.FCStd](../../chanter-D-medieval-hex/chanter-D-medieval-hex.FCStd), including the workspace's local changes. The captured [generation configuration](../../freecad_automation/generation/config.py) supplies sweep context, not additional successful playing observations.
+The immutable reference is captured from saved [stroik.FCStd](../../stroik/stroik.FCStd), [chanter-D-medieval.FCStd](../../chanter-D-medieval/chanter-D-medieval.FCStd) and [chanter-D-medieval-hex.FCStd](../../chanter-D-medieval-hex/chanter-D-medieval-hex.FCStd), including the workspace's local changes. The reduced-flow snapshot [reduced-flow-001.json](reduced-flow-001.json) captures the new reed body from current saved CAD and reuses both chanter geometries from the immutable reference. The captured [generation configuration](../../freecad_automation/generation/config.py) supplies sweep context, not additional successful playing observations.
+
+`playing-report-003` records the user's comparison of the reduced-flow reed, printed in Sunlu PLA+, against the previous reed on both round and hex chanters. The user reports much greater stability, slightly higher required pressure, quieter sound and an approximately **+80-cent** shift across all notes. The new air-window profile area is 70% of the original, but actual airflow reduction was not measured. The pitch change is relative, not an absolute tuning offset; filament material also changed, so the trial does not isolate the effect of aperture geometry. Pressure, airflow and loudness remain unmeasured, and no model coefficients were fitted.
+
+The [F v0.0.2 report](archaic-f-002-feedback.json) says it plays almost ideally in F-sharp with the new reed except for holes **2 and 3 from the top** (top hole is 0). These are CAD holes **5 (nominal A#)** and **4 (nominal G#)**, counted from the bell. The user proposes moving each 2 mm toward the reed; this is a hypothesis, not a measured error or tested correction. There are no per-note tuner readings, so it is recorded separately from numeric `pitch_feedback.py` fitting and does not change model coefficients.
+
+After testing F v0.2.0, the user [corrected that suggestion](archaic-f-020-feedback.json): top hole 3 should be restored, while top hole 2 remains shifted. A 1 mm shift and internal 45-degree undercut on top hole 5 were requested, along with a 1.5 mm shift of top hole 2 on F-sharp. These are qualitative feedback and design requests, not measured pitch shifts; the cylindrical-hole model does not model the undercut. No model coefficients have been fitted from this report.
+
+The [F v0.7.0 pressure report](archaic-f-070-pressure-feedback.json) describes good tuning at a precise pressure but strong, note-dependent pitch changes as pressure varies, particularly on small upper holes, and exhausting playing. This is qualitative evidence from the existing reed, not a pressure or pitch measurement; it does not identify a cause or calibrate model coefficients. The experimental [smaller reed](../../small-chanter-reed/README.md) needs its own playing test.
+
+Using the saved CAD dimensions, open F-sharp vent and the existing uncalibrated bore model, moving both holes 2 mm predicts approximately **+18.5/+25.3 cents** for A#/G# on F v0.0.2 and **+17.7/+25.7 cents** on F-sharp v0.1.0. In that baseline model F-sharp is already about **+8.7/+5.9 cents** above F for those notes; its corresponding hole centres are about **0.50/0.73 mm closer to the reed**. The designs also differ in length, hole diameters and the vent. The subsequent F v0.3.0 and F-sharp v0.2.0 models apply 2 mm and 1 mm respectively to their immediate predecessors; they differ from the F v0.0.2 and F-sharp v0.1.0 snapshots compared here. Similar model sensitivities do not establish that either new design is in tune. The model does not resolve reed dynamics for this experiment; both designs need playing tests.
 
 Important mappings:
 
@@ -58,10 +71,12 @@ python acoustics/d_chanter/data.py validate
 python acoustics/d_chanter/data.py validate --record acoustics/d_chanter/demo_results.json
 python acoustics/d_chanter/capture.py compare
 python acoustics/d_chanter/solver.py demo
+python acoustics/d_chanter/archaic_compare.py
 python -m unittest discover -s acoustics/d_chanter -p 'test_*.py' -v
 ```
 
 `compare` checks source hashes and VarSet values/expressions; exit 1 means drift, not a reason to overwrite the baseline.
+`archaic_compare.py` checks both saved CAD hashes and the acoustic reference hash before using their captured dimensions; a changed file needs a new explicitly documented snapshot rather than silently changing the historical comparison.
 
 For an individual numerical case, save one object from the demo input array as a separate JSON file, edit its explicit inputs and assumption explanations, then run:
 
@@ -177,7 +192,7 @@ python acoustics/d_chanter/bore.py design --reed-d 9 --bell-d 7 --output design-
 
 The `reverse` preset of [chanter-D-conical-bore](../../chanter-D-conical-bore/README.md) is the 9 → 7 mm design solved this way.
 
-[chanter-F-sharp-archaic-round-back](../../chanter-F-sharp-archaic-round-back/README.md) is an eight-hole chanter reported to play every note 100 cents above the intended scale. [chanter-F-archaic-round-back](../../chanter-F-archaic-round-back/README.md) preserves its fractional hole positions and targets the reported correction at the tonic. Other shifts differ in the uncalibrated model; the F design remains unverified by playing.
+[chanter-F-sharp-archaic-round-back](../../chanter-F-sharp-archaic-round-back/README.md) is an eight-hole chanter reported to play every note 100 cents above the intended scale. The earlier [F design](../../chanter-F-archaic-round-back/README.md) targeted the reported correction at the tonic; subsequent F variants have been playing-tested, but the latest changes still require testing.
 
 The F-sharp instrument's [playing-feedback.json](../../chanter-F-sharp-archaic-round-back/playing-feedback.json) records the whole-scale report as **one observation**, linked by SHA-256 to its saved design and tested CAD. [pitch_feedback.py](pitch_feedback.py) fits an empirical deviation per fingering; an `all` report applies to every note without becoming separate trials. With only one geometry, the response to geometry changes comes from the uncalibrated physics model, not from playing data. With reports from variants whose modeled shifts differ by at least 1 cent, it fits a separate linear response per fingering. The F design combines that response with the fitted baseline to estimate its own deviations. Prediction uncertainty is unknown; estimates assume comparable reed, horn and playing conditions and are not measurements.
 

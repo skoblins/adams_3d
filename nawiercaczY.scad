@@ -1,6 +1,6 @@
 include <BOSL2/std.scad>
 include <BOSL2/screws.scad>
-include <stroik/variants-pipe.scad>
+include <stroik/variants-pipe-minor.scad>
 
 working_area_height = 50;
 // base plate

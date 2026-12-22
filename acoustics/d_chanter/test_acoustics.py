@@ -74,6 +74,15 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unknown configuration"):
             data.validate_observations([self.report, report], self.configurations)
 
+    def test_reduced_flow_configuration_captures_aperture_area(self):
+        configuration = self.configurations["d-chanter-reduced-flow-001"]
+        air_window = configuration["components"]["reed"]["geometry"]["air_window"]
+        self.assertAlmostEqual(air_window["area_ratio"], 0.7, places=8)
+        changed = copy.deepcopy(configuration)
+        changed["components"]["reed"]["geometry"]["air_window"]["area_ratio"] = 0.8
+        with self.assertRaisesRegex(ValueError, "aperture ratio"):
+            data.validate_record(changed)
+
     def test_relative_tuning_requires_existing_note(self):
         report = copy.deepcopy(self.report)
         report["id"] = "report-002"
@@ -144,7 +153,11 @@ class EvidenceTests(unittest.TestCase):
     def test_append_rejects_duplicates_and_preserves_reference(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            for name in ("reference.json", "model.json", "observations.jsonl"):
+            for name in ("model.json", "observations.jsonl"):
+                (folder / name).write_bytes((data.HERE / name).read_bytes())
+            model = data.loads((folder / "model.json").read_text())
+            for configuration in model["configurations"]:
+                name = configuration["file"]
                 (folder / name).write_bytes((data.HERE / name).read_bytes())
             report = copy.deepcopy(self.report)
             report["id"] = "report-002"

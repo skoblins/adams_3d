@@ -1,7 +1,7 @@
 {
   "record_type": "model",
   "schema_version": 1,
-  "id": "d-chanter-model-001",
+  "id": "d-chanter-model-002",
   "status": "uncalibrated",
   "configurations": [
     {
@@ -9,6 +9,12 @@
       "file": "reference.json",
       "sha256": "aff7ac6a3ae9a4d6fa5951a83ad7d17a3a03c54ecb56158d6d1b18ed432c54e7",
       "role": "immutable_successful_reference"
+    },
+    {
+      "id": "d-chanter-reduced-flow-001",
+      "file": "reduced-flow-001.json",
+      "sha256": "28c0ce6e3cd82068427d9fb6e8c444bfb49ca13b9bdbaec7794a1bbd013c475f",
+      "role": "reduced_flow_reed_variant"
     }
   ],
   "observation_file": "observations.jsonl",
@@ -23,6 +29,7 @@
   "geometry_findings": [
     "The fingered bore is cylindrical, not the taper of the outer body.",
     "Reed d_inner and d_outer are radii, despite their names.",
+    "The reduced-flow reed variant has 70% of the original air-window area; physical airflow remains unmeasured.",
     "Leaf root thickness is actual fixed sketch geometry; leaf_start_thickness is not expression-linked to Sketch010.",
     "Horn acoustic propagation uses the sampled centreline, not horn_len or exploded display placements.",
     "Chimney acoustic length is from bore wall to exterior, not from bore axis.",
@@ -88,6 +95,7 @@
     "No note frequencies, octaves or fingerings have been measured or assigned.",
     "CAD hole labels do not supersede the intentional played B/H-between interval.",
     "Unknown effective clamping, opening, pressure and insertion geometry prevent unique calibration.",
+    "The reported pitch change is relative to the prior reed; absolute tuning, pressure, airflow and loudness remain unmeasured, and filament material also changed.",
     "No claim of exact tuning or 33 percent airflow reduction is possible from this baseline report.",
     "Plane-wave, area-equivalent horn and linearized reed approximations have limited validity.",
     "No nonlinear limit-cycle amplitude, actual mean playing airflow or absolute sound level is predicted.",

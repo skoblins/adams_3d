@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Helpers for chanter-F-archaic-round-back (FreeCAD steps run headless through the Flatpak).
 #   ./chanter-f-archaic.sh design [--force]   solve the acoustic layout into design.json (plain python3)
-#   ./chanter-f-archaic.sh build [--force]    create chanter-F-archaic-round-back.FCStd from tested CAD
+#   ./chanter-f-archaic.sh build [--force]    build the current CAD from the v0.17.0 reference
 #   ./chanter-f-archaic.sh export             write the print-ready STLs
-#   ./chanter-f-archaic.sh check              check the saved document against tested CAD and round-back
+#   ./chanter-f-archaic.sh check              check hole shifts and geometry against v0.17.0
 #   ./chanter-f-archaic.sh overhang           list overhangs of the parts lying on their back (LIMIT=45 deg)
 set -euo pipefail
 
@@ -33,9 +33,9 @@ case "${1:-}" in
             python3 "$DIR/chanter_f_archaic_design.py"
         fi
         ;;
-    build) run chanter_f_archaic_build.py --env=CHANTER_OVERWRITE="$overwrite" ;;
+    build) run chanter_f_v022.py --env=CHANTER_OVERWRITE="$overwrite" --env=CHANTER_V022_ACTION=build ;;
     export) run chanter_f_archaic_export.py ;;
-    check) run chanter_f_archaic_check.py ;;
+    check) run chanter_f_v022.py --env=CHANTER_V022_ACTION=check ;;
     overhang) run chanter_f_archaic_overhang.py --env=LIMIT="${LIMIT:-45}" ;;
     *) usage ;;
 esac

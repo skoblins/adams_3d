@@ -2,7 +2,7 @@
 
 Experimental one-piece chanter targeting **F**, with a round front, flat back and 8 mm cylindrical bore. Its closed fingering targets C D E F G G# A# C' D': close all holes for C, or open only the indicated hole for each other note. The top D' hole is on the back; there is no middle back hole.
 
-The current release is **v0.17.0**. The F tonic hole is **6 mm**, with its existing blended internal undercut and its centre at z=92.16 mm. The reed-side entry to the 8 mm bore has a **1 mm axial × 1 mm radial, 45-degree bevel**, giving a 10 mm opening into the 18 mm reed seat. This provides clearance for the reed edges at the bore shoulder; the effect on pressure-dependent tuning needs a playing test. The cylindrical bore below the bevel and the remaining hole positions and diameters are retained.
+The current CAD is **v0.22.0**. Its F tonic hole is 6 mm with a blended internal undercut, and the bore entrance at the reed seat has a 1 mm, 45-degree bevel. Hole numbers in the table below are CAD indices counted from the bell; top-down hole 1 is CAD hole 6 and top-down hole 5 is CAD hole 2. Playing tests are needed to assess the tuning.
 
 ## Acoustic basis
 
@@ -30,8 +30,6 @@ Version 0.14.0 moves top-down hole 7 (lowest D) **2 mm toward the reed**, enlarg
 
 Version 0.15.0 moves top-down hole 6 (E) **1 mm toward the reed**, with all other holes unchanged from [v0.14.0](reference-v0.14.0.FCStd). A playing test is needed.
 
-Version 0.16.0 moves top-down holes 1 (C') and 5 (F tonic) **0.5 mm toward the bell**. The remaining holes and the 2.5 mm through tuning vent are unchanged from [v0.15.0](reference-v0.15.0.FCStd). A playing test is needed.
-
 Use the same reed and horn as the v0.0.2 test and record every note with a tuner at soft, normal and strong pressure. Note instability and, if possible, air pressure.
 
 ## Layout
@@ -43,11 +41,11 @@ Fingered bore length: **226.18 mm**; bore diameter: **8 mm**. Hole centres are m
 | all closed | C | | | | |
 | 0 | D | 26.21 | 7 | front, azimuth -20 degrees | 7.584 |
 | 1 | E | 65.27 | 8 | front | 6.884 |
-| 2 | F (tonic) | 92.16 | 6 | front, internal undercut | 6.402 |
+| 2 | F (tonic) | 92.66 | 6 | front, internal undercut | 6.393 |
 | 3 | G | 123.84 | 7 | front | 5.834 |
 | 4 | G# | 148.65 | 7 | front | 5.390 |
 | 5 | A# | 174.82 | 7 | front | 4.920 |
-| 6 | C' | 195.16 | 6 | front | 4.556 |
+| 6 | C' | 194.66 | 6 | front | 4.565 |
 | 7 | D' | 216.01 | 6 | back, countersunk | 4.182 |
 
 ## Print and assembly
@@ -62,7 +60,7 @@ The exported binary STLs are already oriented for printing:
 
 The chanter fits a 250 x 210 x 220 mm MK4 bed; allow for brim and the printer's usable area. The curved rear and filler pass the 45-degree overhang check. The horizontal bore, reed seat and holes need bridging; the plugs and barbs retain their overhangs. A brim helps the plugs; the horn needs its own support settings.
 
-The flat back is engraved `archaic F, v0.17.0`. [F-chanter-v0.17.0.3mf](F-chanter-v0.17.0.3mf) contains the current meshes with the established slicer settings, placement and adhesion discs. Its bell-end disc clears the rear tuning opening. Reslice before printing; earlier projects contain older meshes.
+The flat back is engraved `archaic F, v0.22.0`. [F-chanter-v0.22.0.3mf](F-chanter-v0.22.0.3mf) contains the current mesh, settings, placement and adhesion discs. Reslice before printing; earlier projects contain older meshes.
 
 Dry-fit the filler on the back of the collar, flush with the shoulder below the bag plug. Glue its mating surfaces with a suitable adhesive and keep adhesive out of the reed seat, bore and holes. Then fit the horn and reed. The bag plug is Ø20 mm.
 
@@ -70,7 +68,7 @@ Dry-fit the filler on the back of the collar, flush with the shoulder below the 
 
 [chanter-F-archaic-round-back.FCStd](chanter-F-archaic-round-back.FCStd) uses native constrained sketches and expression-driven Part geometry. The `Parameters` VarSet contains the pipe and `hole_N_*` dimensions; `Parts`, `Assembled` and `Print` contain the body, horn and filler. The generator is embedded in the document. The filler cone is inset 0.001 mm to avoid coincident-surface booleans; its trimmed tips deviate less than 0.008 mm from the circular rim.
 
-The build derives dimensions from the preserved [v0.0.2 CAD](reference-v0.0.2.FCStd), not from the historical numerical targets in [design.json](design.json). The latter supplies note descriptions only. The older `design` command explores its own model and does not change the CAD baseline used by `build`; it is not a prediction of the new version's measured pitch.
+The current build uses the preserved [v0.17.0 CAD](reference-v0.17.0.FCStd) as its baseline. The `design` command explores its own model and does not change that CAD baseline or predict the current version's measured pitch.
 
 ```bash
 ./chanter-f-archaic.sh design [--force]
@@ -80,4 +78,4 @@ The build derives dimensions from the preserved [v0.0.2 CAD](reference-v0.0.2.FC
 ./chanter-f-archaic.sh overhang
 ```
 
-FreeCAD commands use the headless Flatpak. Design and build refuse to overwrite without `--force`. The check validates the reference fingerprint, exact hole dimensions against the preserved references, F undercut, tuning hole, bore, the 45-degree reed-entry bevel and its cross-sections, horn, collar, print geometry, bed fit and embedded generator. Geometry differences against [v0.16.0](reference-v0.16.0.FCStd) must stay within the F-hole cutters and reed-entry bevel. Its cylindrical-hole model does not model the undercut or predict the final tuning. Export verifies closed meshes and uses binary STL, 0.025 mm linear deflection and 2-degree angular deflection.
+FreeCAD commands use the headless Flatpak. Design and build refuse to overwrite without `--force`. The current check verifies the baseline fingerprint, all hole shifts, unchanged diameters, tuning vents and reed bevel, geometry changes, valid solids, print-bed fit and embedded generator. Export verifies closed meshes and uses binary STL, 0.025 mm linear deflection and 2-degree angular deflection.
